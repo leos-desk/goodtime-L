@@ -40,7 +40,7 @@ class GoodtimeDriver {
     fun isProcessAlive(): Boolean = pid().isNotEmpty()
 
     /** True while the app has an exact alarm scheduled for the countdown end. */
-    fun alarmArmed(): Boolean = shell("dumpsys alarm").contains("$PACKAGE/.bl.AlarmReceiver")
+    fun alarmArmed(): Boolean = shell("dumpsys alarm").contains("$PACKAGE/com.apps.adrcotfas.goodtime.bl.AlarmReceiver")
 
     fun awaitAlarmArmed(message: String) {
         assertTrue(message, waitFor(UI_TIMEOUT_MS) { alarmArmed() })
@@ -95,7 +95,7 @@ class GoodtimeDriver {
     }
 
     fun launchApp() {
-        shell("am start -n $PACKAGE/.settings.GoodtimeLauncherAlias")
+        shell("am start -n $PACKAGE/com.apps.adrcotfas.goodtime.settings.GoodtimeLauncherAlias")
         device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), UI_TIMEOUT_MS)
     }
 
@@ -156,7 +156,7 @@ class GoodtimeDriver {
     }
 
     companion object {
-        const val PACKAGE = "com.apps.adrcotfas.goodtime"
+        const val PACKAGE = "org.goodtimecustom.android.test"
 
         private const val POLL_MS = 500L
         private const val UI_TIMEOUT_MS = 5_000L

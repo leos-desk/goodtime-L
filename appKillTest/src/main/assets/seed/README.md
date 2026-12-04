@@ -15,9 +15,9 @@ The DB carries Room's schema identity hash, so a schema bump makes the app rejec
 fixture (the tests then fail on launch). Regenerate on a device/emulator:
 
 ```sh
-P=com.apps.adrcotfas.goodtime
+P=org.goodtimecustom.android.test
 adb shell pm clear $P
-adb shell am start -n $P/.settings.GoodtimeLauncherAlias
+adb shell am start -n $P/com.apps.adrcotfas.goodtime.settings.GoodtimeLauncherAlias
 # dismiss onboarding + the tutorial with the top-right X, leave everything else default
 adb exec-out run-as $P cat files/productivity_settings.preferences_pb > productivity_settings.preferences_pb
 adb exec-out run-as $P cat databases/goodtime-db > goodtime-db

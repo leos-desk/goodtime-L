@@ -17,5 +17,5 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -->
 <resources>
-    <string name="default_launcher_name" translatable="false">Goodtime</string>
+    <string name="default_launcher_name" translatable="false">Goodtime 定制测试版</string>
 </resources>

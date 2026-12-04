@@ -34,7 +34,7 @@ android {
             .toInt()
 
     defaultConfig {
-        applicationId = "com.apps.adrcotfas.goodtime"
+        applicationId = "org.goodtimecustom.android.test"
         minSdk =
             libs.versions.android.minSdk
                 .get()

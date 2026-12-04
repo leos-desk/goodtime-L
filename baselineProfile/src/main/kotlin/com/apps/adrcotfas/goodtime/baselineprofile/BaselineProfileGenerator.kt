@@ -41,7 +41,7 @@ class BaselineProfileGenerator {
 
     @Test
     fun generate() = rule.collect(
-        packageName = "com.apps.adrcotfas.goodtime",
+        packageName = "org.goodtimecustom.android.test",
         includeInStartupProfile = true,
     ) {
         pressHome()

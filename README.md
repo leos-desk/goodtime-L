@@ -1,3 +1,42 @@
+# Goodtime 定制测试版
+
+本项目是基于 [adrcotfas/goodtime](https://github.com/adrcotfas/goodtime) 的非官方独立定制版。目前面向 Android，沿用上游的 Kotlin Multiplatform、Compose Multiplatform 和 Gradle 构建。
+
+- 上游基线为 [Goodtime 3.3.0](https://github.com/adrcotfas/goodtime/releases/tag/3.3.0)，提交 `9b0f450cdacfc9b40a21270f25c20de400d2f2eb`，Android `versionCode` 为 `366`。
+- 开发分支为 `develop`。测试包名为 `org.goodtimecustom.android.test`，应用名称为「Goodtime 定制测试版」，使用 Android 调试签名。
+- 本项目继续按 GPL-3.0 开源。原作者版权、[许可证](COPYING.md)、源码声明和应用内第三方开源许可均予以保留。
+
+## 构建 Android 测试包
+
+使用 JDK 21、Android SDK Platform 37.0 和 Android SDK Build-Tools 36.0.0。将 `JAVA_HOME` 指向 JDK 21，通过 `ANDROID_HOME` 或 `local.properties` 中的 `sdk.dir` 指定 SDK。仓库内的 Gradle Wrapper 使用 Gradle 9.9.0，首次构建需要下载依赖。
+
+Windows PowerShell：
+
+```powershell
+.\gradlew.bat :androidApp:assembleFdroidDebug
+```
+
+macOS 或 Linux：
+
+```sh
+./gradlew :androidApp:assembleFdroidDebug
+```
+
+APK 位于 `androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-debug.apk`。本轮使用上游的 `fdroid` 变体，其功能和界面遵循该变体。连接 Android 8.0（API 26）或更新版本的设备或模拟器后，可运行以下命令安装。
+
+```sh
+adb install -r androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-debug.apk
+```
+
+## 定制记录
+
+- **2026-12-04** 建立 Android 开发基线。设置独立测试包名和应用名称，同步基准性能配置生成器与进程恢复测试的目标包，并记录上游来源和构建方法。
+- **2026-12-04** 在 Android 16（API 36）模拟器验证了与上游 F-Droid 版共存、应用启动、1 分钟倒计时、灭屏后收到结束通知，以及进程重启后统计页仍显示本次专注记录。
+
+## 上游 Goodtime 项目说明
+
+以下下载链接和截图来自上游项目。
+
 [![CircleCI](https://dl.circleci.com/status-badge/img/circleci/LewpXfTpi3aS6boHLDYQoZ/4tBEiBM7ZB48VxfWj2qfHi/tree/dev.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/LewpXfTpi3aS6boHLDYQoZ/4tBEiBM7ZB48VxfWj2qfHi/tree/dev) [![Crowdin](https://d322cqt584bo4o.cloudfront.net/goodtime/localized.svg)](https://crowdin.com/project/goodtime)
 
 # [Goodtime](https://goodtime.tools/)
