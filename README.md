@@ -1,25 +1,41 @@
-# Goodtime 定制测试版
+# Goodtime-L
 
-Goodtime 定制测试版是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官方 Android 定制版，加入了专注时间线、色段详情卡片和定制应用图标。
+Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官方 Android 定制版。名字取自 Goodtime Line，L 代表番茄钟页面上的专注时间线。
 
-## 下载 Android 测试版
+## 下载 Goodtime-L（Android）
 
 [下载 APK](https://github.com/leos-desk/goodtime-custom/releases/download/v3.3.0-custom-preview.1/goodtime-custom-3.3.0-preview.1-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-custom/releases/tag/v3.3.0-custom-preview.1)
 
-当前定制版为 `v3.3.0-custom-preview.1`，支持 Android 8.0（API 26）及以上。APK 使用调试签名，安装后显示为「Goodtime 定制测试版」，可以与原版并存。
+目前可下载的 `v3.3.0-custom-preview.1` 发布于更名前，安装后仍显示旧名称。从当前源码构建的应用显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
+
+## 为什么做 Goodtime-L
+
+我想在番茄钟页面上直接看到一天里哪些时段用来专注，以及每一轮投入是怎样累积起来的。看到时间线逐段填充，能更直观地感受到已经完成的事，积累成就感。回顾一天的专注分布，也能帮助自己调整节奏、主动安排下一段时间，并获得继续专注的动力。
 
 ## 定制功能
 
-- **专注时间线**。番茄钟页面右侧从上到下显示当天已保存的专注记录，色段对应标签颜色，底部显示当日累计专注时长。一天的起点跟随应用的日开始时间设置。全屏与屏保采用同一布局，屏保开启时，时间线随计时器一起偏移。
-- **提示卡片**。完成并保存一轮专注后，点按色段可查看标签名、起止时间、本次时长和该标签今日累计，卡片在 5 秒后自动收起。深炭灰底色搭配标签色圆点和左侧细线，文案沿用应用现有的语言包。
-- **Android 图标**。保留原版沙漏的位置和大小，在图标最右侧加入贯穿上下的连续色条。
+### 专注时间线
 
-下图为 Android 模拟器中的时间线和卡片，以及测试机上的应用图标。界面截图使用演示用的专注记录。
+番茄钟页面右侧从上到下显示当天已保存的专注记录，色段对应标签颜色，底部显示当天累计专注时长。一天的起点跟随应用的日开始时间设置。全屏与屏保采用同一布局，屏保开启时，时间线随计时器一起偏移。
 
-<p>
-  <img src="docs/assets/custom/focus-timeline.png" alt="番茄钟全屏页面，右侧按标签颜色显示专注时间线" width="240" />
-  <img src="docs/assets/custom/session-tooltip.png" alt="点按色段后显示标签、起止时间、本次和今日时长" width="340" />
-  <img src="docs/assets/custom/android-icon.png" alt="测试机上的定制图标，沙漏居中，右侧带连续色条" width="96" />
+<p align="center">
+  <img src="docs/assets/custom/focus-timeline.png" alt="番茄钟全屏页面，右侧按标签颜色显示专注时间线" width="280" />
+</p>
+
+### 提示卡片
+
+完成并保存一轮专注后，点按色段可查看标签名、起止时间、本次时长和该标签今日累计。卡片在 5 秒后自动收起，使用深炭灰底色、标签色圆点和左侧细线，文案沿用应用现有的语言包。
+
+<p align="center">
+  <img src="docs/assets/custom/session-tooltip.png" alt="点按色段后显示标签、起止时间、本次和今日时长" width="480" />
+</p>
+
+### Android 图标
+
+沙漏保留原版的位置和大小，右侧用一条从上到下的连续色条呼应专注时间线。
+
+<p align="center">
+  <img src="docs/assets/custom/android-icon.png" alt="Goodtime-L 高清图标，居中的沙漏与右侧连续色条" width="288" />
 </p>
 
 ## 从源码构建
@@ -46,6 +62,7 @@ adb install -r androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-debug
 
 ## 定制记录
 
+- **2026-12-05 · 更名 Goodtime-L**。更新项目名称、Android 启动器显示名称和 README。
 - **2026-12-05 · `v3.3.0-custom-preview.1`**。发布包含专注时间线、提示卡片和连续色条图标的 Android 预发布。已在 PKR110 真机验证安装、色段点击及 5 秒后收起，在模拟器验证全屏与屏保偏移，并抽查简体中文、英语、法语和阿拉伯语。
 - **2026-12-04 · Android 开发基线**。设置独立测试包名 `org.goodtimecustom.android.test` 和应用名称，同步基准性能配置生成器与进程恢复测试的目标包。在 Android 16 模拟器验证与上游 F-Droid 版共存、应用启动、1 分钟倒计时、灭屏结束通知及进程重启后的统计记录。
 
