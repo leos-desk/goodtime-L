@@ -4,7 +4,7 @@ Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官
 
 ## 下载 Goodtime-L（Android）
 
-[下载 APK](https://github.com/leos-desk/goodtime-custom/releases/download/v3.3.0-l-preview.2/goodtime-l-3.3.0-preview.2-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-custom/releases/tag/v3.3.0-l-preview.2)
+[下载 APK](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.0-l-preview.2/goodtime-l-3.3.0-preview.2-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.0-l-preview.2)
 
 当前预发布为 `v3.3.0-l-preview.2`，安装后显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
 
