@@ -4,9 +4,9 @@ Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官
 
 ## 下载 Goodtime-L（Android）
 
-[下载 APK](https://github.com/leos-desk/goodtime-custom/releases/download/v3.3.0-custom-preview.1/goodtime-custom-3.3.0-preview.1-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-custom/releases/tag/v3.3.0-custom-preview.1)
+[下载 APK](https://github.com/leos-desk/goodtime-custom/releases/download/v3.3.0-l-preview.2/goodtime-l-3.3.0-preview.2-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-custom/releases/tag/v3.3.0-l-preview.2)
 
-目前可下载的 `v3.3.0-custom-preview.1` 发布于更名前，安装后仍显示旧名称。从当前源码构建的应用显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
+当前预发布为 `v3.3.0-l-preview.2`，安装后显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
 
 ## 为什么做 Goodtime-L
 
@@ -16,7 +16,7 @@ Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官
 
 ### 专注时间线
 
-番茄钟页面右侧从上到下显示当天已保存的专注记录，色段对应标签颜色，底部显示当天累计专注时长。一天的起点跟随应用的日开始时间设置。全屏与屏保采用同一布局，屏保开启时，时间线随计时器一起偏移。
+番茄钟页面右侧从上到下显示当天已保存的专注记录，色段对应标签颜色，底部显示当天累计专注时长。一天的起点跟随应用的日开始时间设置。全屏与屏保采用同一布局。屏保开启且计时运行时，时间线在竖屏和横屏下都会左右微移，让较长的色段也能换到不同的像素列。
 
 <p align="center">
   <img src="docs/assets/custom/focus-timeline.png" alt="番茄钟全屏页面，右侧按标签颜色显示专注时间线" width="280" />
@@ -62,6 +62,7 @@ adb install -r androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-debug
 
 ## 定制记录
 
+- **2026-12-05 · `v3.3.0-l-preview.2`**。发布名为 Goodtime-L 的 Android APK。时间线、当日累计时长和提示卡片随屏保动画横向偏移。在 Android 模拟器的竖屏和横屏下，以 3 小时模拟专注记录验证了长色段离开原像素列，并复测了色段点击和卡片自动收起。
 - **2026-12-05 · 更名 Goodtime-L**。更新项目名称、Android 启动器显示名称和 README。
 - **2026-12-05 · `v3.3.0-custom-preview.1`**。发布包含专注时间线、提示卡片和连续色条图标的 Android 预发布。已在 PKR110 真机验证安装、色段点击及 5 秒后收起，在模拟器验证全屏与屏保偏移，并抽查简体中文、英语、法语和阿拉伯语。
 - **2026-12-04 · Android 开发基线**。设置独立测试包名 `org.goodtimecustom.android.test` 和应用名称，同步基准性能配置生成器与进程恢复测试的目标包。在 Android 16 模拟器验证与上游 F-Droid 版共存、应用启动、1 分钟倒计时、灭屏结束通知及进程重启后的统计记录。

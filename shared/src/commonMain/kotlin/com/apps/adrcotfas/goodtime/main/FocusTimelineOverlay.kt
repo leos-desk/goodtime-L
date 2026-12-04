@@ -62,7 +62,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
@@ -74,7 +73,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apps.adrcotfas.goodtime.common.Time
@@ -88,6 +86,7 @@ import goodtime_productivity.shared.generated.resources.main_this_session
 import goodtime_productivity.shared.generated.resources.stats_today
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -96,7 +95,7 @@ private val FocusTimelineTooltipBackground = Color(0xFF1F1E20)
 @Composable
 internal fun FocusTimelineOverlay(
     timeline: FocusTimeline,
-    screensaverOffset: () -> IntOffset,
+    screensaverOffsetDp: () -> Float,
 ) {
     val segments = timeline.segments
     var selectedId by remember { mutableStateOf<Long?>(null) }
@@ -116,7 +115,6 @@ internal fun FocusTimelineOverlay(
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
     val segmentColors = segments.map { MaterialTheme.getLabelColor(it.colorIndex) }
     val defaultLabelName = stringResource(Res.string.labels_default_label_name)
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val actions =
         segments.map { segment ->
             val label = if (segment.label == Label.DEFAULT_LABEL_NAME) defaultLabelName else segment.label
@@ -132,20 +130,14 @@ internal fun FocusTimelineOverlay(
         val trackBottom = trackTop + trackHeight
         val hitWidth = 48.dp
         val totalHeight = 32.dp
-        val displacement: Density.() -> IntOffset =
-            {
-                val offset = screensaverOffset()
-                val horizontal = if (isRtl) -offset.x else offset.x
-                // Keep the track and tooltip inside the viewport during the timer's drift.
-                IntOffset(
-                    x = horizontal.coerceIn(-(maxWidth / 3).roundToPx(), (hitWidth / 4).roundToPx()),
-                    y = offset.y.coerceIn(
-                        (totalHeight / 2 - trackTop).roundToPx().coerceAtMost(0),
-                        (maxHeight - trackBottom - totalHeight / 2).roundToPx().coerceAtLeast(0),
-                    ),
-                )
-            }
-        val motion = Modifier.absoluteOffset(displacement)
+        val timerDriftRange = (abs(maxHeight.value - maxWidth.value) / 3f).coerceAtLeast(1f)
+        val trackDriftRange = minOf(hitWidth / 3, maxWidth / 3)
+        val horizontalDrift: Density.() -> Int = {
+            // Move across the vertical rail so long sessions change pixel columns too.
+            val fraction = (screensaverOffsetDp() / timerDriftRange).coerceIn(-1f, 1f)
+            (trackDriftRange * fraction).roundToPx()
+        }
+        val motion = Modifier.absoluteOffset { IntOffset(horizontalDrift(), 0) }
 
         Canvas(
             Modifier
@@ -209,26 +201,24 @@ internal fun FocusTimelineOverlay(
             val labelColor = MaterialTheme.getLabelColor(segment.colorIndex)
             val pointerWidth = 7.dp
             var tooltipHeight by remember { mutableIntStateOf(0) }
-            val tooltipTop: Density.(IntOffset) -> Int = { offset ->
+            val tooltipTop: Density.() -> Int = {
                 val available = (maxHeight.roundToPx() - tooltipHeight).coerceAtLeast(0)
-                (center.roundToPx() + offset.y - tooltipHeight / 2).coerceIn(0, available)
+                (center.roundToPx() - tooltipHeight / 2).coerceIn(0, available)
             }
             Box(
                 modifier =
                     Modifier
                         .align(AbsoluteAlignment.TopRight)
                         .absoluteOffset {
-                            val offset = displacement()
                             IntOffset(
-                                x = offset.x - (hitWidth / 2).roundToPx(),
-                                y = tooltipTop(offset),
+                                x = horizontalDrift() - (hitWidth / 2).roundToPx(),
+                                y = tooltipTop(),
                             )
                         }.width((maxWidth * (2f / 3f) - hitWidth / 2).coerceIn(1.dp, 224.dp))
                         .onSizeChanged { tooltipHeight = it.height }
                         .drawBehind {
-                            val offset = displacement()
                             val halfHeight = minOf(6.dp.toPx(), size.height / 2)
-                            val anchor = (center.roundToPx() + offset.y - tooltipTop(offset))
+                            val anchor = (center.roundToPx() - tooltipTop())
                                 .toFloat()
                                 .coerceIn(halfHeight, size.height - halfHeight)
                             val left = size.width - pointerWidth.toPx() - 1f

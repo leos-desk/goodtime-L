@@ -313,7 +313,7 @@ fun MainScreen(
                 }
                 if (!showTutorial) {
                     val timeline by viewModel.focusTimeline.collectAsStateWithLifecycle()
-                    FocusTimelineOverlay(timeline, screensaverOffset)
+                    FocusTimelineOverlay(timeline, screensaverOffsetDp = { yOffset.value })
                 }
             }
         }
