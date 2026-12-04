@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Goodtime Productivity
+    Copyright (C) Adrian Cotfas
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <path android:fillColor="#151717" android:pathData="M0,0H1536V1536H0Z" />
+    <path android:fillColor="#C97964" android:pathData="M1184.96484,0.00000H1536V460.31343H1184.96484Z" />
+    <path android:fillColor="#D8B373" android:pathData="M1184.96484,460.31343H1536V666.24138H1184.96484Z" />
+    <path android:fillColor="#75A3BD" android:pathData="M1184.96484,666.24138H1536V869.64803H1184.96484Z" />
+    <path android:fillColor="#79AA91" android:pathData="M1184.96484,869.64803H1536V1075.35482H1184.96484Z" />
+    <path android:fillColor="#AC9BBD" android:pathData="M1184.96484,1075.35482H1536V1536.00000H1184.96484Z" />
+</vector>
