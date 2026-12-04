@@ -28,7 +28,7 @@
     <string name="main_start_break">开始休息</string>
     <string name="main_break_complete">休息完成</string>
     <string name="main_focus_complete">专注完成</string>
-    <string name="main_this_session">本轮周期</string>
+    <string name="main_this_session">本次</string>
     <string name="main_interruptions">中断</string>
     <string name="main_consider_idle_time_as_extra_focus">将空闲时间看作额外的专注</string>
     <string name="main_open_app_menu">打开应用菜单</string>

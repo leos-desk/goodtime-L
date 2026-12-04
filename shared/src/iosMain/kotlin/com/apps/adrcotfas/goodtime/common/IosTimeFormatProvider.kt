@@ -17,9 +17,23 @@
  */
 package com.apps.adrcotfas.goodtime.common
 
+import androidx.compose.runtime.Composable
+import platform.Foundation.NSCalendarUnitHour
+import platform.Foundation.NSCalendarUnitMinute
+import platform.Foundation.NSDateComponentsFormatter
+import platform.Foundation.NSDateComponentsFormatterUnitsStyleShort
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.currentLocale
+import kotlin.time.Duration
+
+@Composable
+actual fun Duration.formatLocalizedMinutes(): String =
+    NSDateComponentsFormatter()
+        .apply {
+            allowedUnits = NSCalendarUnitHour or NSCalendarUnitMinute
+            unitsStyle = NSDateComponentsFormatterUnitsStyleShort
+        }.stringFromTimeInterval(inWholeMinutes * 60.0) ?: formatOverview()
 
 class IosTimeFormatProvider : TimeFormatProvider {
     override fun is24HourFormat(): Boolean {

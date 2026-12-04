@@ -25,6 +25,9 @@ import android.content.Context
 import android.content.Context.ALARM_SERVICE
 import android.content.ContextWrapper
 import android.content.Intent
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
@@ -33,10 +36,28 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.annotation.RequiresApi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
 import java.io.File
+import java.util.Locale
+import kotlin.time.Duration
+
+@Composable
+actual fun Duration.formatLocalizedMinutes(): String {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val formatter = remember(locale) { MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT) }
+    val hours = inWholeHours
+    val minutes = inWholeMinutes % 60
+    return when {
+        hours == 0L -> formatter.formatMeasures(Measure(minutes, MeasureUnit.MINUTE))
+        minutes == 0L -> formatter.formatMeasures(Measure(hours, MeasureUnit.HOUR))
+        else -> formatter.formatMeasures(Measure(hours, MeasureUnit.HOUR), Measure(minutes, MeasureUnit.MINUTE))
+    }
+}
 
 tailrec fun Context.findActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this

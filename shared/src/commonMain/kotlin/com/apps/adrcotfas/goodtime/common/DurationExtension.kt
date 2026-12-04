@@ -17,6 +17,7 @@
  */
 package com.apps.adrcotfas.goodtime.common
 
+import androidx.compose.runtime.Composable
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -36,6 +37,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+
+@Composable
+expect fun Duration.formatLocalizedMinutes(): String
 
 fun Duration.formatOverview(): String {
     val hours = this.inWholeHours

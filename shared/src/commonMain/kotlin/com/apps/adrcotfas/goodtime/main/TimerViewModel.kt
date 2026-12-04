@@ -44,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -58,6 +59,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 data class TimerUiState(
     val isReady: Boolean = false,
@@ -160,6 +162,24 @@ class TimerViewModel(
                 0L
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val focusTimeline =
+        settingsRepo
+            .select { it.workdayStart }
+            .flatMapLatest { workdayStart ->
+                flow {
+                    while (true) {
+                        emit(focusTimelineDay(workdayStart))
+                        delay(30.seconds)
+                    }
+                }
+            }.distinctUntilChanged()
+            .flatMapLatest { day ->
+                combine(localDataRepo.selectSessionsAfter(day.start), localDataRepo.selectAllLabels()) { sessions, labels ->
+                    buildFocusTimeline(day, sessions, labels)
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), FocusTimeline())
 
     private val _uiState = MutableStateFlow(TimerMainUiState())
     val uiState =

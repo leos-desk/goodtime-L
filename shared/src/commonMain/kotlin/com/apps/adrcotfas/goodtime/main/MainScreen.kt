@@ -173,6 +173,11 @@ fun MainScreen(
         }
 
     val yOffset = remember { Animatable(0f) }
+    val isPortrait = isPortrait()
+    val screensaverOffset = {
+        val displacement = yOffset.value.roundToInt()
+        if (isPortrait) IntOffset(0, displacement) else IntOffset(displacement, 0)
+    }
     ScreensaverMode(
         enabled = uiState.screensaverMode,
         isTimerActive = timerUiState.isActive,
@@ -217,7 +222,6 @@ fun MainScreen(
     var showResetBreakBudgetDialog by rememberSaveable { mutableStateOf(false) }
 
     val showTutorial = uiState.showTutorial
-    val isPortrait = isPortrait()
 
     AnimatedVisibility(
         timerUiState.isReady,
@@ -246,17 +250,7 @@ fun MainScreen(
                 ) {
                     val tutorialModifier =
                         if (showTutorial) Modifier.blur(radius = 4.dp) else Modifier
-                    val modifier =
-                        Modifier.offset {
-                            if (isPortrait) {
-                                IntOffset(
-                                    0,
-                                    yOffset.value.roundToInt(),
-                                )
-                            } else {
-                                IntOffset(yOffset.value.roundToInt(), 0)
-                            }
-                        }
+                    val modifier = Modifier.offset { screensaverOffset() }
 
                     val alphaModifier =
                         Modifier.graphicsLayer {
@@ -316,6 +310,10 @@ fun MainScreen(
                             navController = navController,
                         )
                     }
+                }
+                if (!showTutorial) {
+                    val timeline by viewModel.focusTimeline.collectAsStateWithLifecycle()
+                    FocusTimelineOverlay(timeline, screensaverOffset)
                 }
             }
         }

@@ -1,0 +1,335 @@
+/**
+ *     Goodtime Productivity
+ *     Copyright (C) Adrian Cotfas
+ *
+ *     This program is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     This program is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.apps.adrcotfas.goodtime.main
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apps.adrcotfas.goodtime.common.Time
+import com.apps.adrcotfas.goodtime.common.formatLocalizedMinutes
+import com.apps.adrcotfas.goodtime.common.secondsOfDayToTimerFormat
+import com.apps.adrcotfas.goodtime.data.model.Label
+import com.apps.adrcotfas.goodtime.ui.getLabelColor
+import goodtime_productivity.shared.generated.resources.Res
+import goodtime_productivity.shared.generated.resources.labels_default_label_name
+import goodtime_productivity.shared.generated.resources.main_this_session
+import goodtime_productivity.shared.generated.resources.stats_today
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private val FocusTimelineTooltipBackground = Color(0xFF1F1E20)
+
+@Composable
+internal fun FocusTimelineOverlay(
+    timeline: FocusTimeline,
+    screensaverOffset: () -> IntOffset,
+) {
+    val segments = timeline.segments
+    var selectedId by remember { mutableStateOf<Long?>(null) }
+    val selected = segments.firstOrNull { it.sessionId == selectedId }
+    var selectionCount by remember { mutableIntStateOf(0) }
+    val selectSegment: (FocusTimelineSegment) -> Unit = {
+        selectedId = it.sessionId
+        selectionCount++
+    }
+    LaunchedEffect(selectionCount) {
+        if (selectedId != null) {
+            delay(5.seconds)
+            selectedId = null
+        }
+    }
+
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+    val segmentColors = segments.map { MaterialTheme.getLabelColor(it.colorIndex) }
+    val defaultLabelName = stringResource(Res.string.labels_default_label_name)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val actions =
+        segments.map { segment ->
+            val label = if (segment.label == Label.DEFAULT_LABEL_NAME) defaultLabelName else segment.label
+            CustomAccessibilityAction("$label, ${segment.timeRange()}") {
+                selectSegment(segment)
+                true
+            }
+        }
+
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+        val trackTop = maxHeight * 0.14f
+        val trackHeight = maxHeight * 0.68f
+        val trackBottom = trackTop + trackHeight
+        val hitWidth = 48.dp
+        val totalHeight = 32.dp
+        val displacement: Density.() -> IntOffset =
+            {
+                val offset = screensaverOffset()
+                val horizontal = if (isRtl) -offset.x else offset.x
+                // Keep the track and tooltip inside the viewport during the timer's drift.
+                IntOffset(
+                    x = horizontal.coerceIn(-(maxWidth / 3).roundToPx(), (hitWidth / 4).roundToPx()),
+                    y = offset.y.coerceIn(
+                        (totalHeight / 2 - trackTop).roundToPx().coerceAtMost(0),
+                        (maxHeight - trackBottom - totalHeight / 2).roundToPx().coerceAtLeast(0),
+                    ),
+                )
+            }
+        val motion = Modifier.absoluteOffset(displacement)
+
+        Canvas(
+            Modifier
+                .align(AbsoluteAlignment.TopRight)
+                .absoluteOffset(y = trackTop)
+                .then(motion)
+                .width(hitWidth)
+                .height(trackHeight)
+                .semantics { customActions = actions }
+                .pointerInput(segments) {
+                    if (segments.isEmpty()) return@pointerInput
+                    detectTapGestures { position ->
+                        val fraction = position.y / size.height
+                        val nearest =
+                            segments.asReversed().minByOrNull {
+                                distanceToSegment(fraction, it)
+                            }
+                        if (nearest != null &&
+                            distanceToSegment(fraction, nearest) * size.height <= 20.dp.toPx()
+                        ) {
+                            selectSegment(nearest)
+                        }
+                    }
+                },
+        ) {
+            val x = center.x
+            drawLine(trackColor, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+            segments.forEachIndexed { index, segment ->
+                val length = (segment.bottom - segment.top) * size.height
+                drawLine(
+                    color = segmentColors[index],
+                    start = Offset(x, segment.top * size.height),
+                    end = Offset(x, segment.bottom * size.height),
+                    strokeWidth = 3.dp.toPx(),
+                    cap = if (length >= 3.dp.toPx()) StrokeCap.Round else StrokeCap.Butt,
+                )
+            }
+        }
+
+        Box(
+            modifier =
+                Modifier
+                    .align(AbsoluteAlignment.TopRight)
+                    .absoluteOffset(x = -34.dp, y = trackBottom - totalHeight / 2)
+                    .then(motion)
+                    .height(totalHeight),
+            contentAlignment = AbsoluteAlignment.CenterRight,
+        ) {
+            Text(
+                text = timeline.totalMillis.milliseconds.formatLocalizedMinutes(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+
+        selected?.let { segment ->
+            val center = trackTop + trackHeight * ((segment.top + segment.bottom) / 2)
+            val label = if (segment.label == Label.DEFAULT_LABEL_NAME) defaultLabelName else segment.label
+            val sessionDuration = segment.focusMillis.milliseconds.formatLocalizedMinutes()
+            val todayDuration = timeline.totalMillisByLabel.getValue(segment.label).milliseconds.formatLocalizedMinutes()
+            val labelColor = MaterialTheme.getLabelColor(segment.colorIndex)
+            val pointerWidth = 7.dp
+            var tooltipHeight by remember { mutableIntStateOf(0) }
+            val tooltipTop: Density.(IntOffset) -> Int = { offset ->
+                val available = (maxHeight.roundToPx() - tooltipHeight).coerceAtLeast(0)
+                (center.roundToPx() + offset.y - tooltipHeight / 2).coerceIn(0, available)
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .align(AbsoluteAlignment.TopRight)
+                        .absoluteOffset {
+                            val offset = displacement()
+                            IntOffset(
+                                x = offset.x - (hitWidth / 2).roundToPx(),
+                                y = tooltipTop(offset),
+                            )
+                        }.width((maxWidth * (2f / 3f) - hitWidth / 2).coerceIn(1.dp, 224.dp))
+                        .onSizeChanged { tooltipHeight = it.height }
+                        .drawBehind {
+                            val offset = displacement()
+                            val halfHeight = minOf(6.dp.toPx(), size.height / 2)
+                            val anchor = (center.roundToPx() + offset.y - tooltipTop(offset))
+                                .toFloat()
+                                .coerceIn(halfHeight, size.height - halfHeight)
+                            val left = size.width - pointerWidth.toPx() - 1f
+                            val pointer = Path().apply {
+                                moveTo(left, anchor - halfHeight)
+                                lineTo(size.width, anchor)
+                                lineTo(left, anchor + halfHeight)
+                                close()
+                            }
+                            drawPath(pointer, FocusTimelineTooltipBackground)
+                        }.absolutePadding(right = pointerWidth)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                FocusTimelineTooltip(
+                    label = label,
+                    timeRange = segment.timeRange(),
+                    sessionDuration = sessionDuration,
+                    todayDuration = todayDuration,
+                    labelColor = labelColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FocusTimelineTooltip(
+    label: String,
+    timeRange: String,
+    sessionDuration: String,
+    todayDuration: String,
+    labelColor: Color,
+) {
+    val contentColor = Color(0xFFF0EFF1)
+    Surface(
+        color = FocusTimelineTooltipBackground,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.12f)),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        drawRect(labelColor, size = Size(2.dp.toPx(), size.height))
+                    }.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(8.dp).background(labelColor, CircleShape))
+                Text(
+                    label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    timeRange,
+                    modifier = Modifier.weight(1.1f),
+                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    color = contentColor.copy(alpha = 0.76f),
+                    textAlign = TextAlign.End,
+                )
+            }
+            HorizontalDivider(color = contentColor.copy(alpha = 0.19f))
+            FocusTimelineMetric(stringResource(Res.string.main_this_session), sessionDuration)
+            FocusTimelineMetric(stringResource(Res.string.stats_today), todayDuration)
+        }
+    }
+}
+
+@Composable
+private fun FocusTimelineMetric(label: String, duration: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalContentColor.current.copy(alpha = 0.76f),
+        )
+        Text(
+            duration,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End,
+        )
+    }
+}
+
+private fun distanceToSegment(fraction: Float, segment: FocusTimelineSegment): Float =
+    maxOf(segment.top - fraction, fraction - segment.bottom, 0f)
+
+private fun FocusTimelineSegment.timeRange(): String =
+    "${secondsOfDayToTimerFormat(Time.toLocalDateTime(start).time.toSecondOfDay())}–" +
+        secondsOfDayToTimerFormat(Time.toLocalDateTime(end).time.toSecondOfDay())
