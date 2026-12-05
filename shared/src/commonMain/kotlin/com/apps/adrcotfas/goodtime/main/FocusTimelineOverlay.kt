@@ -17,6 +17,11 @@
  */
 package com.apps.adrcotfas.goodtime.main
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -100,10 +105,15 @@ internal fun FocusTimelineOverlay(
     val segments = timeline.segments
     var selectedId by remember { mutableStateOf<Long?>(null) }
     val selected = segments.firstOrNull { it.sessionId == selectedId }
+    val tooltipTransition = updateTransition(selected, label = "focus timeline tooltip")
     var selectionCount by remember { mutableIntStateOf(0) }
     val selectSegment: (FocusTimelineSegment) -> Unit = {
-        selectedId = it.sessionId
-        selectionCount++
+        if (selectedId == it.sessionId) {
+            selectedId = null
+        } else {
+            selectedId = it.sessionId
+            selectionCount++
+        }
     }
     LaunchedEffect(selectionCount) {
         if (selectedId != null) {
@@ -139,6 +149,14 @@ internal fun FocusTimelineOverlay(
         }
         val motion = Modifier.absoluteOffset { IntOffset(horizontalDrift(), 0) }
 
+        if (selected != null) {
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    detectTapGestures { selectedId = null }
+                },
+            )
+        }
+
         Canvas(
             Modifier
                 .align(AbsoluteAlignment.TopRight)
@@ -159,6 +177,8 @@ internal fun FocusTimelineOverlay(
                             distanceToSegment(fraction, nearest) * size.height <= 20.dp.toPx()
                         ) {
                             selectSegment(nearest)
+                        } else {
+                            selectedId = null
                         }
                     }
                 },
@@ -193,7 +213,7 @@ internal fun FocusTimelineOverlay(
             )
         }
 
-        selected?.let { segment ->
+        (selected ?: tooltipTransition.currentState)?.let { segment ->
             val center = trackTop + trackHeight * ((segment.top + segment.bottom) / 2)
             val label = if (segment.label == Label.DEFAULT_LABEL_NAME) defaultLabelName else segment.label
             val sessionDuration = segment.focusMillis.milliseconds.formatLocalizedMinutes()
@@ -205,7 +225,10 @@ internal fun FocusTimelineOverlay(
                 val available = (maxHeight.roundToPx() - tooltipHeight).coerceAtLeast(0)
                 (center.roundToPx() - tooltipHeight / 2).coerceIn(0, available)
             }
-            Box(
+            tooltipTransition.AnimatedVisibility(
+                visible = { it != null },
+                enter = EnterTransition.None,
+                exit = fadeOut(animationSpec = tween(180)),
                 modifier =
                     Modifier
                         .align(AbsoluteAlignment.TopRight)
@@ -216,29 +239,33 @@ internal fun FocusTimelineOverlay(
                             )
                         }.width((maxWidth * (2f / 3f) - hitWidth / 2).coerceIn(1.dp, 224.dp))
                         .onSizeChanged { tooltipHeight = it.height }
-                        .drawBehind {
-                            val halfHeight = minOf(6.dp.toPx(), size.height / 2)
-                            val anchor = (center.roundToPx() - tooltipTop())
-                                .toFloat()
-                                .coerceIn(halfHeight, size.height - halfHeight)
-                            val left = size.width - pointerWidth.toPx() - 1f
-                            val pointer = Path().apply {
-                                moveTo(left, anchor - halfHeight)
-                                lineTo(size.width, anchor)
-                                lineTo(left, anchor + halfHeight)
-                                close()
-                            }
-                            drawPath(pointer, FocusTimelineTooltipBackground)
-                        }.absolutePadding(right = pointerWidth)
+                        .pointerInput(Unit) { detectTapGestures { selectedId = null } }
                         .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                FocusTimelineTooltip(
-                    label = label,
-                    timeRange = segment.timeRange(),
-                    sessionDuration = sessionDuration,
-                    todayDuration = todayDuration,
-                    labelColor = labelColor,
-                )
+                Box(
+                    Modifier.drawBehind {
+                        val halfHeight = minOf(6.dp.toPx(), size.height / 2)
+                        val anchor = (center.roundToPx() - tooltipTop())
+                            .toFloat()
+                            .coerceIn(halfHeight, size.height - halfHeight)
+                        val left = size.width - pointerWidth.toPx() - 1f
+                        val pointer = Path().apply {
+                            moveTo(left, anchor - halfHeight)
+                            lineTo(size.width, anchor)
+                            lineTo(left, anchor + halfHeight)
+                            close()
+                        }
+                        drawPath(pointer, FocusTimelineTooltipBackground)
+                    }.absolutePadding(right = pointerWidth),
+                ) {
+                    FocusTimelineTooltip(
+                        label = label,
+                        timeRange = segment.timeRange(),
+                        sessionDuration = sessionDuration,
+                        todayDuration = todayDuration,
+                        labelColor = labelColor,
+                    )
+                }
             }
         }
     }
