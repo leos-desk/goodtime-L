@@ -18,10 +18,12 @@
 package com.apps.adrcotfas.goodtime.data.local
 
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.execSQL
 import androidx.test.platform.app.InstrumentationRegistry
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_6_7
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_7_8
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_8_9
+import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_9_10
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,22 +31,28 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ProductivityDatabaseTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
     @get:Rule
-    val helper: MigrationTestHelper =
-        MigrationTestHelper(
-            InstrumentationRegistry.getInstrumentation(),
-            ProductivityDatabase::class.java,
-        )
+    val helper = MigrationTestHelper(
+        instrumentation,
+        File(instrumentation.targetContext.cacheDir, "migration-test"),
+        getDatabaseDriver(),
+        ProductivityDatabase::class,
+        ProductivityDatabaseConstructor::initialize,
+        emptyList(),
+    )
 
     @Test
     @Throws(IOException::class)
     fun migrate6To7() {
-        helper.createDatabase(TEST_DB, 6).apply {
+        helper.createDatabase(6).apply {
             execSQL("INSERT INTO Label (title, colorId, `order`, archived) VALUES ('Work', 1, 1, 0)")
             execSQL("INSERT INTO Label (title, colorId, `order`, archived) VALUES ('Personal', 2, 2, 0)")
 
@@ -53,13 +61,13 @@ class ProductivityDatabaseTest {
 
             close()
         }
-        helper.runMigrationsAndValidate(TEST_DB, 7, true, MIGRATION_6_7)
+        helper.runMigrationsAndValidate(7, listOf(MIGRATION_6_7))
     }
 
     @Test
     @Throws(IOException::class)
     fun migrate7To8_remapsLegacyColorIndex() {
-        helper.createDatabase(TEST_DB, 7).apply {
+        helper.createDatabase(7).apply {
             execSQL(
                 "INSERT INTO localLabel (name, colorIndex, orderIndex, useDefaultTimeProfile, isArchived) " +
                     "VALUES ('Legacy', 42, 1, 1, 0)",
@@ -71,13 +79,13 @@ class ProductivityDatabaseTest {
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 8, true, MIGRATION_7_8)
-        db.query("SELECT colorIndex FROM localLabel WHERE name = 'Legacy'").use {
-            assertTrue(it.moveToFirst())
+        val db = helper.runMigrationsAndValidate(8, listOf(MIGRATION_7_8))
+        db.prepare("SELECT colorIndex FROM localLabel WHERE name = 'Legacy'").use {
+            assertTrue(it.step())
             assertEquals(24, it.getInt(0))
         }
-        db.query("SELECT colorIndex FROM localLabel WHERE name = 'Kept'").use {
-            assertTrue(it.moveToFirst())
+        db.prepare("SELECT colorIndex FROM localLabel WHERE name = 'Kept'").use {
+            assertTrue(it.step())
             assertEquals(7, it.getInt(0))
         }
     }
@@ -85,7 +93,7 @@ class ProductivityDatabaseTest {
     @Test
     @Throws(IOException::class)
     fun migrate8To9_introducesTimerProfilesAndKeepsLabels() {
-        helper.createDatabase(TEST_DB, 8).apply {
+        helper.createDatabase(8).apply {
             execSQL(
                 "INSERT INTO localLabel (name, colorIndex, orderIndex, useDefaultTimeProfile, " +
                     "isCountdown, workDuration, isBreakEnabled, breakDuration, isLongBreakEnabled, " +
@@ -95,27 +103,44 @@ class ProductivityDatabaseTest {
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 9, true, MIGRATION_8_9)
+        val db = helper.runMigrationsAndValidate(9, listOf(MIGRATION_8_9))
         // custom label data is carried over
         db
-            .query(
+            .prepare(
                 "SELECT colorIndex, workDuration, breakDuration, sessionsBeforeLongBreak " +
                     "FROM localLabel WHERE name = 'Study'",
             ).use {
-                assertTrue(it.moveToFirst())
+                assertTrue(it.step())
                 assertEquals(5, it.getInt(0))
                 assertEquals(45, it.getInt(1))
                 assertEquals(10, it.getInt(2))
                 assertEquals(3, it.getInt(3))
             }
         // the four default timer profiles are seeded
-        db.query("SELECT COUNT(*) FROM localTimerProfile").use {
-            assertTrue(it.moveToFirst())
+        db.prepare("SELECT COUNT(*) FROM localTimerProfile").use {
+            assertTrue(it.step())
             assertEquals(4, it.getInt(0))
         }
     }
 
-    companion object {
-        private const val TEST_DB = "migration-test"
+    @Test
+    fun migrate9To10_keepsSessionsWithUnknownPausePositions() {
+        helper.createDatabase(9).use { db ->
+            db.execSQL("INSERT INTO localLabel (name, timerProfileName) VALUES ('Study', NULL)")
+            db.execSQL(
+                "INSERT INTO localSession (timestamp, duration, interruptions, labelName) " +
+                    "VALUES (1627849200000, 25, 5, 'Study')",
+            )
+        }
+
+        helper.runMigrationsAndValidate(10, listOf(MIGRATION_9_10)).use { db ->
+            db.prepare("SELECT duration, interruptions, timingJson FROM localSession").use {
+                assertTrue(it.step())
+                assertEquals(25, it.getInt(0))
+                assertEquals(5, it.getInt(1))
+                assertTrue(it.isNull(2))
+            }
+        }
     }
+
 }

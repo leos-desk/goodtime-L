@@ -66,15 +66,15 @@ class TimerStateRestoration(
                 }
 
             updateTimerData(
-                TimerRuntimeState(
-                    state = runtime.state,
-                    type = runtime.type,
+                runtime.copy(
                     startTime = newStartTime,
                     lastStartTime = newLastStartTime,
                     endTime = newEndTime,
-                    timeSpentPaused = runtime.timeSpentPaused,
-                    timeAtPause = runtime.timeAtPause,
-                    lastPauseTime = 0,
+                    lastPauseTime = if (runtime.lastPauseTime != 0L) {
+                        newStartTime + (runtime.lastPauseTime - runtime.startTime)
+                    } else {
+                        0
+                    },
                 ),
             )
             log.i { "Timer state restored after reboot" }

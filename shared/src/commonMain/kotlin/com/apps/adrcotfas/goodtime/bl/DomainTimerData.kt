@@ -18,6 +18,7 @@
 package com.apps.adrcotfas.goodtime.bl
 
 import com.apps.adrcotfas.goodtime.data.model.Label
+import com.apps.adrcotfas.goodtime.data.model.PauseInterval
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile
 import com.apps.adrcotfas.goodtime.data.model.duration
 import com.apps.adrcotfas.goodtime.data.model.endTime
@@ -61,6 +62,7 @@ data class TimerRuntimeState(
     val state: TimerState = TimerState.RESET,
     val type: TimerType = TimerType.FOCUS,
     val timeSpentPaused: Long = 0, // millis spent in pause
+    val pauseIntervals: List<PauseInterval> = emptyList(),
 )
 
 /**

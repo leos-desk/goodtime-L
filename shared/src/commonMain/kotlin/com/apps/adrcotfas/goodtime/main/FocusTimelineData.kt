@@ -39,9 +39,15 @@ internal fun focusTimelineDay(workdayStart: Int): FocusTimelineDay {
 internal data class FocusTimeline(
     val segments: List<FocusTimelineSegment> = emptyList(),
     val totalMillisByLabel: Map<String, Long> = emptyMap(),
+    val pauseGaps: List<FocusTimelinePause> = emptyList(),
 ) {
     val totalMillis = totalMillisByLabel.values.sum()
 }
+
+internal data class FocusTimelinePause(
+    val range: ClosedFloatingPointRange<Float>,
+    val colorIndex: Int,
+)
 
 internal data class FocusTimelineSegment(
     val sessionId: Long,
@@ -52,7 +58,12 @@ internal data class FocusTimelineSegment(
     val bottom: Float,
     val label: String,
     val colorIndex: Int,
-)
+    val partStart: Long,
+    val hasPauseGaps: Boolean,
+    val hasUnknownPauses: Boolean,
+) {
+    val selectionKey get() = sessionId to partStart
+}
 
 internal fun buildFocusTimeline(
     day: FocusTimelineDay,
@@ -61,30 +72,72 @@ internal fun buildFocusTimeline(
 ): FocusTimeline {
     val colors = labels.associate { it.name to it.colorIndex }
     val totalMillisByLabel = mutableMapOf<String, Long>()
-    val segments =
-        sessions.mapNotNull { session ->
-            if (!session.isWork || session.duration <= 0) return@mapNotNull null
+    val gaps = mutableListOf<FocusTimelinePause>()
+    val segments = buildList {
+        for (session in sessions) {
+            if (!session.isWork || session.duration <= 0) continue
 
             val focusMillis = session.duration.minutes.inWholeMilliseconds
             val end = session.timestamp
-            val start = end - focusMillis - session.interruptions.coerceAtLeast(0).minutes.inWholeMilliseconds
-            val visibleStart = maxOf(start, day.start)
-            val visibleEnd = minOf(end, day.end)
-            if (visibleEnd <= visibleStart) return@mapNotNull null
+            val timing = session.timing?.takeIf { it.start < end }
+            val start = timing?.start
+                ?: (end - focusMillis - session.interruptions.coerceAtLeast(0).minutes.inWholeMilliseconds)
+            if (start >= day.end || end <= day.start) continue
 
-            val todayMillis = minOf(focusMillis, visibleEnd - visibleStart)
-            totalMillisByLabel[session.label] = totalMillisByLabel.getOrElse(session.label) { 0L } + todayMillis
-            FocusTimelineSegment(
-                sessionId = session.id,
-                start = start,
-                end = end,
-                focusMillis = focusMillis,
-                top = day.fraction(visibleStart),
-                bottom = day.fraction(visibleEnd),
-                label = session.label,
-                colorIndex = colors[session.label] ?: Label.DEFAULT_LABEL_COLOR_INDEX,
-            )
-        }.sortedBy { it.top }
+            val colorIndex = colors[session.label] ?: Label.DEFAULT_LABEL_COLOR_INDEX
+            val pauses = timing?.pauses.orEmpty()
+            val hasUnknownPauses = timing == null && session.interruptions > 0
+            var visibleFocus = 0L
 
-    return FocusTimeline(segments, totalMillisByLabel)
+            fun addFocusPart(partStart: Long, partEnd: Long) {
+                val visibleStart = maxOf(partStart, day.start)
+                val visibleEnd = minOf(partEnd, day.end)
+                if (visibleEnd <= visibleStart) return
+                visibleFocus += visibleEnd - visibleStart
+                add(
+                    FocusTimelineSegment(
+                        sessionId = session.id,
+                        start = start,
+                        end = end,
+                        focusMillis = focusMillis,
+                        top = day.fraction(visibleStart),
+                        bottom = day.fraction(visibleEnd),
+                        label = session.label,
+                        colorIndex = colorIndex,
+                        partStart = partStart,
+                        hasPauseGaps = pauses.isNotEmpty(),
+                        hasUnknownPauses = hasUnknownPauses,
+                    ),
+                )
+            }
+
+            var cursor = start
+            for (pause in pauses) {
+                val pauseStart = (start + pause.start.coerceIn(0, end - start)).coerceAtLeast(cursor)
+                val pauseEnd = start + pause.end.coerceIn(0, end - start)
+                if (pauseEnd <= pauseStart) continue
+
+                addFocusPart(cursor, pauseStart)
+                val visiblePauseStart = maxOf(pauseStart, day.start)
+                val visiblePauseEnd = minOf(pauseEnd, day.end)
+                if (visiblePauseEnd > visiblePauseStart) {
+                    gaps.add(
+                        FocusTimelinePause(
+                            range = day.fraction(visiblePauseStart)..day.fraction(visiblePauseEnd),
+                            colorIndex = colorIndex,
+                        ),
+                    )
+                }
+                cursor = pauseEnd
+            }
+            addFocusPart(cursor, end)
+            if (visibleFocus > 0) {
+                // Keep the saved minute total for complete sessions and clip partial ones to the day's focus time.
+                val todayMillis = if (start >= day.start && end <= day.end) focusMillis else minOf(focusMillis, visibleFocus)
+                totalMillisByLabel[session.label] = totalMillisByLabel.getOrElse(session.label) { 0L } + todayMillis
+            }
+        }
+    }
+
+    return FocusTimeline(segments.sortedBy { it.top }, totalMillisByLabel, gaps)
 }

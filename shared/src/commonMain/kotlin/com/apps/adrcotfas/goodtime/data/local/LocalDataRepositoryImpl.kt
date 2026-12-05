@@ -133,6 +133,7 @@ internal class LocalDataRepositoryImpl(
             newLabel = localSession.labelName,
             newNotes = localSession.notes,
             newIsWork = localSession.isWork,
+            newTimingJson = localSession.timingJson,
             id = id,
         )
     }

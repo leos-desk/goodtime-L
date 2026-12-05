@@ -18,6 +18,7 @@
 package com.apps.adrcotfas.goodtime.bl
 
 import com.apps.adrcotfas.goodtime.data.model.Session
+import com.apps.adrcotfas.goodtime.data.model.SessionTiming
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -53,6 +54,12 @@ object FinishedSessionFactory {
         // Calculate timestamp based on when the session actually ended (endTime)
         // endTime is in elapsedRealtime (millis since boot), convert to wall-clock time
         val timestampAtEnd = now - elapsedRealtime + endTime
+        val pauses = data.runtime.pauseIntervals
+        val timing = if (isFocus && pauses.sumOf { it.end - it.start } == interruptions) {
+            SessionTiming(timestampAtEnd - (endTime - data.runtime.startTime), pauses)
+        } else {
+            null
+        }
 
         return Session.create(
             timestamp = timestampAtEnd,
@@ -61,6 +68,7 @@ object FinishedSessionFactory {
             label = data.getLabelName(),
             isWork = isFocus,
             notes = notes,
+            timing = timing,
         ) to durationToSaveMinutes
     }
 

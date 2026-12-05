@@ -20,6 +20,7 @@ package com.apps.adrcotfas.goodtime.data.model
 import com.apps.adrcotfas.goodtime.data.local.LocalLabel
 import com.apps.adrcotfas.goodtime.data.local.LocalSession
 import com.apps.adrcotfas.goodtime.data.local.LocalTimerProfile
+import kotlinx.serialization.json.Json
 
 fun Label.toLocal(): LocalLabel = LocalLabel(
     name = name,
@@ -67,6 +68,7 @@ fun Session.toLocal() = LocalSession(
     notes = notes,
     isWork = isWork,
     isArchived = isArchived,
+    timingJson = timing?.let { Json.encodeToString(it) },
 )
 
 fun LocalSession.toExternal() = Session(
@@ -78,6 +80,7 @@ fun LocalSession.toExternal() = Session(
     notes = notes,
     isWork = isWork,
     isArchived = isArchived,
+    timing = timingJson?.let { runCatching { Json.decodeFromString<SessionTiming>(it) }.getOrNull() },
 )
 
 fun LocalTimerProfile.toExternal(): TimerProfile = TimerProfile(

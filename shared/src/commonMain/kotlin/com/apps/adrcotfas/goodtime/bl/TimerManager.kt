@@ -20,6 +20,7 @@ package com.apps.adrcotfas.goodtime.bl
 import co.touchlab.kermit.Logger
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.model.Label
+import com.apps.adrcotfas.goodtime.data.model.PauseInterval
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.settings.AppSettings
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
@@ -228,6 +229,8 @@ class TimerManager(
                     state = TimerState.RUNNING,
                     type = timerType,
                     timeSpentPaused = 0,
+                    pauseIntervals = emptyList(),
+                    lastPauseTime = 0,
                 ),
             )
 
@@ -353,7 +356,7 @@ class TimerManager(
     private fun resume() {
         val elapsedRealTime = timeProvider.elapsedRealtime()
         updateBreakBudgetIfNeeded()
-        updatePausedTime()
+        updatePausedTime(elapsedRealTime)
         val isCountdown = timerData.value.label.profile.isCountdown
         val newEndTime =
             if (isCountdown) {
@@ -394,21 +397,25 @@ class TimerManager(
         }
     }
 
-    private fun updatePausedTime() {
-        val data = timerData.value
-        if (data.runtime.lastPauseTime != 0L) {
-            val elapsedRealTime = timeProvider.elapsedRealtime()
-            val pausedTime = data.runtime.timeSpentPaused + elapsedRealTime - data.runtime.lastPauseTime
-            log.i { "updatePausedTime: ${pausedTime.milliseconds}" }
-            _timerData.update {
-                it.copy(
-                    runtime =
-                    it.runtime.copy(
-                        timeSpentPaused = pausedTime,
-                        lastPauseTime = 0,
-                    ),
-                )
+    private fun updatePausedTime(end: Long) {
+        _timerData.update { data ->
+            val runtime = data.runtime
+            val start = runtime.lastPauseTime
+            if (start == 0L) return@update data
+
+            val duration = (end - start).coerceAtLeast(0)
+            val intervals = if (runtime.type.isFocus && duration > 0) {
+                runtime.pauseIntervals + PauseInterval(start - runtime.startTime, end - runtime.startTime)
+            } else {
+                runtime.pauseIntervals
             }
+            data.copy(
+                runtime = runtime.copy(
+                    timeSpentPaused = runtime.timeSpentPaused + duration,
+                    pauseIntervals = intervals,
+                    lastPauseTime = 0,
+                ),
+            )
         }
     }
 
@@ -656,7 +663,7 @@ class TimerManager(
     }
 
     private fun createFinishedSession(notes: String = ""): Session? {
-        updatePausedTime()
+        updatePausedTime(timerData.value.runtime.endTime)
         val result =
             FinishedSessionFactory.create(
                 data = timerData.value,

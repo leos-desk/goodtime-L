@@ -36,6 +36,7 @@ interface SessionDao {
         """
         UPDATE localSession
         SET timestamp = :newTimestamp, duration = :newDuration, interruptions = :newInterruptions, labelName = :newLabel, notes = :newNotes, isWork = :newIsWork,
+        timingJson = :newTimingJson,
         isArchived = CASE WHEN labelName = :newLabel THEN isArchived ELSE COALESCE(
             (SELECT l.isArchived FROM localLabel l WHERE l.name = :newLabel ORDER BY l.isArchived LIMIT 1),
             isArchived
@@ -50,6 +51,7 @@ interface SessionDao {
         newLabel: String,
         newNotes: String,
         newIsWork: Boolean,
+        newTimingJson: String?,
         id: Long,
     )
 

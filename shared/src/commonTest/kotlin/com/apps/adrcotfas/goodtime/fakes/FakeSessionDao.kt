@@ -43,6 +43,7 @@ class FakeSessionDao : SessionDao {
         newLabel: String,
         newNotes: String,
         newIsWork: Boolean,
+        newTimingJson: String?,
         id: Long,
     ) {
         sessions.value =
@@ -55,6 +56,7 @@ class FakeSessionDao : SessionDao {
                         labelName = newLabel,
                         notes = newNotes,
                         isWork = newIsWork,
+                        timingJson = newTimingJson,
                     )
                 } else {
                     it

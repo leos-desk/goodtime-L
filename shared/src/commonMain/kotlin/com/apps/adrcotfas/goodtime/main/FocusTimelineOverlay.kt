@@ -65,6 +65,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -92,6 +94,7 @@ import goodtime_productivity.shared.generated.resources.stats_today
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -103,15 +106,15 @@ internal fun FocusTimelineOverlay(
     screensaverOffsetDp: () -> Float,
 ) {
     val segments = timeline.segments
-    var selectedId by remember { mutableStateOf<Long?>(null) }
-    val selected = segments.firstOrNull { it.sessionId == selectedId }
+    var selectedId by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    val selected = segments.firstOrNull { it.selectionKey == selectedId }
     val tooltipTransition = updateTransition(selected, label = "focus timeline tooltip")
     var selectionCount by remember { mutableIntStateOf(0) }
     val selectSegment: (FocusTimelineSegment) -> Unit = {
-        if (selectedId == it.sessionId) {
+        if (selectedId == it.selectionKey) {
             selectedId = null
         } else {
-            selectedId = it.sessionId
+            selectedId = it.selectionKey
             selectionCount++
         }
     }
@@ -124,9 +127,10 @@ internal fun FocusTimelineOverlay(
 
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
     val segmentColors = segments.map { MaterialTheme.getLabelColor(it.colorIndex) }
+    val pauseColors = timeline.pauseGaps.map { MaterialTheme.getLabelColor(it.colorIndex) }
     val defaultLabelName = stringResource(Res.string.labels_default_label_name)
     val actions =
-        segments.map { segment ->
+        segments.distinctBy { it.sessionId }.map { segment ->
             val label = if (segment.label == Label.DEFAULT_LABEL_NAME) defaultLabelName else segment.label
             CustomAccessibilityAction("$label, ${segment.timeRange()}") {
                 selectSegment(segment)
@@ -165,7 +169,7 @@ internal fun FocusTimelineOverlay(
                 .width(hitWidth)
                 .height(trackHeight)
                 .semantics { customActions = actions }
-                .pointerInput(segments) {
+                .pointerInput(segments, timeline.pauseGaps) {
                     if (segments.isEmpty()) return@pointerInput
                     detectTapGestures { position ->
                         val fraction = position.y / size.height
@@ -173,9 +177,9 @@ internal fun FocusTimelineOverlay(
                             segments.asReversed().minByOrNull {
                                 distanceToSegment(fraction, it)
                             }
-                        if (nearest != null &&
-                            distanceToSegment(fraction, nearest) * size.height <= 20.dp.toPx()
-                        ) {
+                        val distance = nearest?.let { distanceToSegment(fraction, it) } ?: Float.POSITIVE_INFINITY
+                        val isPauseGap = timeline.pauseGaps.any { fraction in it.range }
+                        if (nearest != null && (distance == 0f || (!isPauseGap && distance * size.height <= 20.dp.toPx()))) {
                             selectSegment(nearest)
                         } else {
                             selectedId = null
@@ -183,16 +187,34 @@ internal fun FocusTimelineOverlay(
                     }
                 },
         ) {
-            val x = center.x
+            val width = 3.dp.toPx()
+            val x = (center.x - width / 2).roundToInt() + width / 2
             drawLine(trackColor, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+            timeline.pauseGaps.forEachIndexed { index, pause ->
+                drawOutlinedTimelinePart(
+                    x = x,
+                    startY = pause.range.start * size.height,
+                    endY = pause.range.endInclusive * size.height,
+                    width = width,
+                    color = pauseColors[index],
+                )
+            }
             segments.forEachIndexed { index, segment ->
-                val length = (segment.bottom - segment.top) * size.height
+                val startY = segment.top * size.height
+                val endY = segment.bottom * size.height
+                val length = endY - startY
+                val labelColor = segmentColors[index]
+                if (segment.hasUnknownPauses) {
+                    // Preserve the label without implying where the old session was paused.
+                    drawOutlinedTimelinePart(x, startY, endY, width, labelColor)
+                    return@forEachIndexed
+                }
                 drawLine(
-                    color = segmentColors[index],
-                    start = Offset(x, segment.top * size.height),
-                    end = Offset(x, segment.bottom * size.height),
-                    strokeWidth = 3.dp.toPx(),
-                    cap = if (length >= 3.dp.toPx()) StrokeCap.Round else StrokeCap.Butt,
+                    color = labelColor,
+                    start = Offset(x, startY),
+                    end = Offset(x, endY),
+                    strokeWidth = width,
+                    cap = if (segment.hasPauseGaps || length < width) StrokeCap.Butt else StrokeCap.Round,
                 )
             }
         }
@@ -342,6 +364,17 @@ private fun FocusTimelineMetric(label: String, duration: String) {
             textAlign = TextAlign.End,
         )
     }
+}
+
+private fun DrawScope.drawOutlinedTimelinePart(x: Float, startY: Float, endY: Float, width: Float, color: Color) {
+    val length = endY - startY
+    val border = minOf(1f, length / 2)
+    drawRect(
+        color = color,
+        topLeft = Offset(x - (width - border) / 2, startY + border / 2),
+        size = Size(width - border, length - border),
+        style = Stroke(border),
+    )
 }
 
 private fun distanceToSegment(fraction: Float, segment: FocusTimelineSegment): Float =

@@ -57,4 +57,5 @@ data class LocalSession(
     val isWork: Boolean,
     @ColumnInfo(defaultValue = "0")
     val isArchived: Boolean,
+    val timingJson: String? = null,
 )

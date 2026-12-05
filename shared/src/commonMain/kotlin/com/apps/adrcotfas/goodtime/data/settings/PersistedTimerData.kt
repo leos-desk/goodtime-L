@@ -18,6 +18,7 @@
 package com.apps.adrcotfas.goodtime.data.settings
 
 import com.apps.adrcotfas.goodtime.bl.TimerRuntimeState
+import com.apps.adrcotfas.goodtime.data.model.PauseInterval
 import kotlinx.serialization.Serializable
 import kotlin.math.max
 import kotlin.time.Duration
@@ -62,6 +63,7 @@ data class PersistedTimerState(
     val lastPauseTime: Long = 0, // elapsedRealtime when last paused
     val savedAtWallClock: Long = 0, // System.currentTimeMillis() when saved
     val endTimeWallClock: Long = 0, // Wall-clock time when timer should end
+    val pauseIntervals: List<PauseInterval> = emptyList(),
 ) {
     companion object {
         fun from(
@@ -79,6 +81,7 @@ data class PersistedTimerState(
             lastPauseTime = runtime.lastPauseTime,
             savedAtWallClock = savedAtWallClock,
             endTimeWallClock = endTimeWallClock,
+            pauseIntervals = runtime.pauseIntervals,
         )
     }
 
@@ -91,5 +94,6 @@ data class PersistedTimerState(
         state = com.apps.adrcotfas.goodtime.bl.TimerState.entries[state],
         type = com.apps.adrcotfas.goodtime.bl.TimerType.entries[type],
         timeSpentPaused = timeSpentPaused,
+        pauseIntervals = pauseIntervals,
     )
 }

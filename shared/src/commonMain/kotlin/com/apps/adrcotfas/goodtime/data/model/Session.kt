@@ -18,6 +18,13 @@
 package com.apps.adrcotfas.goodtime.data.model
 
 import com.apps.adrcotfas.goodtime.data.model.Label.Companion.DEFAULT_LABEL_NAME
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PauseInterval(val start: Long, val end: Long) // milliseconds since the session started
+
+@Serializable
+data class SessionTiming(val start: Long, val pauses: List<PauseInterval>) // start is a wall-clock timestamp
 
 data class Session(
     val id: Long,
@@ -28,6 +35,7 @@ data class Session(
     val notes: String,
     val isWork: Boolean,
     val isArchived: Boolean,
+    val timing: SessionTiming? = null,
 ) {
     companion object {
         fun create(
@@ -37,6 +45,7 @@ data class Session(
             label: String,
             isWork: Boolean,
             notes: String = "",
+            timing: SessionTiming? = null,
         ) = Session(
             id = 0,
             timestamp = timestamp,
@@ -46,6 +55,7 @@ data class Session(
             notes = notes,
             isWork = isWork,
             isArchived = false,
+            timing = timing,
         )
 
         fun default() = Session(

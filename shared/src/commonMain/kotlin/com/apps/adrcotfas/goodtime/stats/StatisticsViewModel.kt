@@ -212,10 +212,17 @@ class StatisticsViewModel(
     fun saveSession() {
         viewModelScope.launch {
             val newSession = uiState.value.newSession
-            val sessionToEditId = uiState.value.sessionToEdit?.id
-            sessionToEditId?.let {
-                localDataRepo.updateSession(newSession.id, newSession)
-            } ?: localDataRepo.insertSession(newSession)
+            val original = uiState.value.sessionToEdit
+            if (original == null) {
+                localDataRepo.insertSession(newSession)
+            } else {
+                val timing = newSession.timing.takeIf {
+                    newSession.timestamp == original.timestamp &&
+                        newSession.duration == original.duration &&
+                        newSession.isWork == original.isWork
+                }
+                localDataRepo.updateSession(original.id, newSession.copy(timing = timing))
+            }
         }
     }
 
