@@ -4,9 +4,9 @@ Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官
 
 ## 下载 Goodtime-L（Android）
 
-[下载 APK](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.0-l-preview.2/goodtime-l-3.3.0-preview.2-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.0-l-preview.2)
+[下载 APK](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.0-l-preview.3/goodtime-l-3.3.0-preview.3-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.0-l-preview.3)
 
-当前预发布为 `v3.3.0-l-preview.2`，安装后显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
+当前预发布为 `v3.3.0-l-preview.3`，安装后显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
 
 ## 为什么做 Goodtime-L
 
@@ -62,8 +62,7 @@ adb install -r androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-debug
 
 ## 定制记录
 
-- **开发中 · 暂停时间线**。保存每次暂停和恢复的时间。专注段显示实心标签色，暂停段显示同色空心描边，单侧为 1 px。在 PKR110 上色段总宽为 9 px。暂停时长从专注统计中扣除。旧记录只有暂停总时长时，用标签色空心描边标记暂停位置未知，并保留原有统计。
-- **开发中 · `develop`**。时间线提示卡片支持点按屏幕空白处、卡片本身或当前色段关闭，并在 180 毫秒内淡出。点按其他色段可直接切换详情，5 秒自动收起也使用同一淡出动画。关闭卡片时，正在运行的计时继续进行。
+- **2026-12-05 · `v3.3.0-l-preview.3`**。保存每次暂停和恢复的时间。专注段显示实心标签色，暂停段显示同色空心描边，单侧为 1 px。在 PKR110 上色段总宽为 9 px。暂停时长不计入专注统计。旧记录只有暂停总时长时，用标签色空心描边标记暂停位置未知，并保留原有统计。提示卡片支持点按关闭和 180 毫秒淡出。
 - **2026-12-05 · `v3.3.0-l-preview.2`**。发布名为 Goodtime-L 的 Android APK。时间线、当日累计时长和提示卡片随屏保动画横向偏移。在 Android 模拟器的竖屏和横屏下，以 3 小时模拟专注记录验证了长色段离开原像素列，并复测了色段点击和卡片自动收起。
 - **2026-12-05 · 更名 Goodtime-L**。更新项目名称、Android 启动器显示名称和 README。
 - **2026-12-05 · `v3.3.0-custom-preview.1`**。发布包含专注时间线、提示卡片和连续色条图标的 Android 预发布。已在 PKR110 真机验证安装、色段点击及 5 秒后收起，在模拟器验证全屏与屏保偏移，并抽查简体中文、英语、法语和阿拉伯语。
