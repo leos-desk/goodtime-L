@@ -19,7 +19,9 @@ Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官
 番茄钟页面右侧从上到下显示当天已保存的专注记录，色段对应标签颜色，底部显示当天累计专注时长。一天的起点跟随应用的日开始时间设置。全屏与屏保采用同一布局。屏保开启且计时运行时，时间线在竖屏和横屏下都会左右微移，让较长的色段也能换到不同的像素列。
 
 <p align="center">
-  <img src="docs/assets/custom/focus-timeline.png" alt="番茄钟全屏页面，右侧按标签颜色显示专注时间线" width="280" />
+  <img src="docs/assets/custom/focus-timeline.png" alt="番茄钟全屏页面，演示时间线含四种标签颜色和空心暂停段，累计专注 6 小时 30 分钟" width="280" />
+  <br />
+  <sub>演示数据 · 7 轮专注 · 累计 6 小时 30 分钟</sub>
 </p>
 
 ### 提示卡片
