@@ -390,8 +390,8 @@ fun BreakBudgetIndicator(
     }
 }
 
-private const val SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸"
-private const val SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈"
+private const val SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+private const val SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
 
 @Composable
 fun FractionText(
@@ -411,13 +411,13 @@ fun FractionText(
     val annotatedString =
         buildAnnotatedString {
             withStyle(baseStyle.copy(letterSpacing = TextUnit(-0.1f, TextUnitType.Em))) {
-                append(SUPERSCRIPTS[numerator])
+                numerator.toString().forEach { append(SUPERSCRIPTS[it.digitToInt()]) }
             }
             withStyle(baseStyle) {
                 append("⁄")
             }
             withStyle(baseStyle.copy(letterSpacing = TextUnit(-0.3f, TextUnitType.Em))) {
-                append(SUBSCRIPTS[denominator])
+                denominator.toString().forEach { append(SUBSCRIPTS[it.digitToInt()]) }
             }
         }
 
@@ -438,6 +438,7 @@ fun TimerTextView(
     isPaused: Boolean,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    fontSize: TextUnit = timerStyle.inUseFontSize().em,
 ) {
     val fontMap = timerFontRobotoMap()
     val scale by animateFloatAsState(
@@ -490,7 +491,7 @@ fun TimerTextView(
         TextStyle(
             // the font is monospace and the size was calibrated for 5 chars ("90:00");
             // shrink proportionally when hours push the text past that
-            fontSize = timerStyle.inUseFontSize().em * (5f / maxOf(text.length, 5)),
+            fontSize = fontSize * (5f / maxOf(text.length, 5)),
             fontFamily = fontMap[timerStyle.fontWeight],
             color = color,
         ),

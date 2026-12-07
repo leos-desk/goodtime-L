@@ -21,6 +21,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.apps.adrcotfas.goodtime.data.local.LocalTimerProfile
+import com.apps.adrcotfas.goodtime.data.model.Label
+import com.apps.adrcotfas.goodtime.data.sync.SyncSchema
 
 val MIGRATION_1_2: Migration =
     object : Migration(1, 2) {
@@ -82,32 +84,24 @@ val MIGRATION_4_5: Migration =
 val MIGRATION_5_6: Migration =
     object : Migration(5, 6) {
         override fun migrate(connection: SQLiteConnection) {
-            connection.execSQL(
-                "CREATE TABLE SessionTmp (id INTEGER NOT NULL, timestamp INTEGER NOT NULL, duration INTEGER NOT NULL, label TEXT, archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(id), FOREIGN KEY(label, archived) REFERENCES Label(title, archived) ON UPDATE CASCADE ON DELETE SET DEFAULT)",
-            )
-            connection.execSQL(
-                "INSERT INTO SessionTmp (timestamp, duration, label) SELECT timestamp, duration, label FROM Session",
-            )
+            val watermark = connection.sessionSequence("Session")
+            connection.execSQL("CREATE TEMP TABLE migration5Sessions AS SELECT * FROM Session")
             connection.execSQL("DROP TABLE Session")
-            connection.execSQL("ALTER TABLE SessionTmp RENAME TO Session")
-
-            connection.execSQL(
-                "CREATE TABLE LabelTmp (title TEXT NOT NULL DEFAULT '', colorId INTEGER NOT NULL DEFAULT 0, 'order' INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(title, archived))",
-            )
-            connection.execSQL(
-                "INSERT INTO LabelTmp (title, colorId, 'order', archived) SELECT title, colorId, 'order', archived FROM Label",
-            )
+            connection.execSQL("CREATE TABLE LabelTmp (title TEXT NOT NULL DEFAULT '', colorId INTEGER NOT NULL DEFAULT 0, [order] INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(title, archived))")
+            connection.execSQL("INSERT INTO LabelTmp (title, colorId, [order], archived) SELECT title, colorId, [order], archived FROM Label")
             connection.execSQL("DROP TABLE Label")
             connection.execSQL("ALTER TABLE LabelTmp RENAME TO Label")
+            connection.execSQL("CREATE TABLE Session (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, timestamp INTEGER NOT NULL, duration INTEGER NOT NULL, label TEXT, archived INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(label, archived) REFERENCES Label(title, archived) ON UPDATE CASCADE ON DELETE SET DEFAULT)")
+            connection.execSQL("INSERT INTO Session (id, timestamp, duration, label, archived) SELECT id, timestamp, duration, label, archived FROM migration5Sessions")
+            connection.execSQL("DROP TABLE migration5Sessions")
+            connection.restoreSessionSequence("Session", watermark)
         }
     }
 
 val MIGRATION_6_7: Migration =
     object : Migration(6, 7) {
         override fun migrate(connection: SQLiteConnection) {
-            connection.execSQL("PRAGMA foreign_keys=off;")
-
-            // labels
+            val watermark = connection.sessionSequence("Session")
             connection.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS labelTmp (
@@ -131,64 +125,152 @@ val MIGRATION_6_7: Migration =
                 );
                 """.trimIndent(),
             )
-            connection.execSQL(
+            val archivedFallback = connection.copyLegacyLabels()
+            connection.execSQL("ALTER TABLE labelTmp RENAME TO localLabel")
+            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_localLabel_name_isArchived ON localLabel(name, isArchived)")
+            connection.createVersion7Sessions()
+            connection.prepare(
                 """
-                INSERT INTO labelTmp(name, colorIndex, orderIndex, isArchived)
-                SELECT COALESCE(title, 'PRODUCTIVITY_DEFAULT_LABEL'), colorId, 'order', archived FROM Label;
+                INSERT INTO localSession (id, timestamp, duration, labelName, isArchived)
+                SELECT s.id, s.timestamp, s.duration,
+                       COALESCE(l.name, CASE WHEN s.archived = 1 THEN ? ELSE ? END), s.archived
+                FROM Session s LEFT JOIN migration6LabelNames l ON l.title = s.label AND l.archived = s.archived
                 """.trimIndent(),
-            )
-            connection.execSQL(
-                """
-                UPDATE labelTmp
-                SET colorIndex = 24
-                WHERE colorIndex = -1;
-                """.trimIndent(),
-            )
-
-            connection.execSQL("DROP TABLE Label;")
-            connection.execSQL("ALTER TABLE labelTmp RENAME TO localLabel;")
-
-            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_localLabel_name_isArchived ON localLabel(name, isArchived);")
-
-            // sessions
-            connection.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS sessionTmp (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                    timestamp INTEGER NOT NULL,
-                    duration INTEGER NOT NULL,
-                    interruptions INTEGER NOT NULL DEFAULT 0,
-                    labelName TEXT NOT NULL DEFAULT 'PRODUCTIVITY_DEFAULT_LABEL',
-                    notes TEXT NOT NULL DEFAULT '',
-                    isWork INTEGER NOT NULL DEFAULT 1,
-                    isArchived INTEGER NOT NULL DEFAULT 0,
-                    FOREIGN KEY(labelName, isArchived) REFERENCES localLabel(name, isArchived)
-                    ON UPDATE CASCADE
-                    ON DELETE SET DEFAULT
-                );
-                """.trimIndent(),
-            )
-            connection.execSQL(
-                """
-                INSERT INTO sessionTmp(id, timestamp, duration, interruptions, labelName, isArchived)
-                SELECT id, timestamp, duration, 0, COALESCE(label, "PRODUCTIVITY_DEFAULT_LABEL"), archived
-                FROM Session;
-                """.trimIndent(),
-            )
-            connection.execSQL("DROP TABLE Session;")
-            connection.execSQL("ALTER TABLE sessionTmp RENAME TO localSession;")
-
-            // sessions indexes
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_localSession_isArchived ON localSession(isArchived);")
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_localSession_labelName ON localSession(labelName);")
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_localSession_isWork ON localSession(isWork);")
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_localSession_labelName_isArchived ON localSession(labelName, isArchived);")
-
-            connection.execSQL("PRAGMA foreign_keys=on;")
-            // profile clean-up
-            connection.execSQL("DROP TABLE Profile;")
+            ).use { insert ->
+                insert.bindText(1, archivedFallback)
+                insert.bindText(2, Label.DEFAULT_LABEL_NAME)
+                insert.step()
+            }
+            connection.execSQL("DROP TABLE Session")
+            connection.execSQL("DROP TABLE Label")
+            connection.execSQL("DROP TABLE migration6LabelNames")
+            // Versions 7 and 8 have no profile table. Carry it within Room's upgrade
+            // connection until version 9 can represent legacy profiles again.
+            connection.execSQL("CREATE TEMP TABLE migration6Profiles AS SELECT * FROM Profile")
+            connection.execSQL("DROP TABLE Profile")
+            connection.restoreSessionSequence("localSession", watermark)
         }
     }
+
+private fun SQLiteConnection.copyLegacyLabels(): String {
+    execSQL("CREATE TEMP TABLE migration6LabelNames (title TEXT NOT NULL, archived INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY(title, archived))")
+    val occupied = mutableSetOf(Label.DEFAULT_LABEL_NAME)
+    prepare("SELECT DISTINCT title FROM Label").use { query ->
+        while (query.step()) occupied.add(query.getText(0))
+    }
+    fun archivedName(title: String): String {
+        var candidate = "$title · archived"
+        while (!occupied.add(candidate)) candidate += "_"
+        return candidate
+    }
+
+    prepare("SELECT title, colorId, [order], archived FROM Label ORDER BY archived, title").use { query ->
+        prepare("INSERT INTO migration6LabelNames VALUES (?, ?, ?)").use { map ->
+            prepare("INSERT INTO labelTmp (name, colorIndex, orderIndex, isArchived) VALUES (?, ?, ?, ?)").use { insert ->
+                val active = mutableSetOf(Label.DEFAULT_LABEL_NAME)
+                while (query.step()) {
+                    val title = query.getText(0)
+                    val color = query.getInt(1)
+                    val archived = query.getLong(3)
+                    val name = if (archived == 1L && title in active) archivedName(title) else title
+                    if (archived == 0L) active += title
+                    map.bindText(1, title)
+                    map.bindLong(2, archived)
+                    map.bindText(3, name)
+                    map.step()
+                    map.reset()
+                    insert.bindText(1, name)
+                    insert.bindInt(2, if (color == -1) Label.DEFAULT_LABEL_COLOR_INDEX else color)
+                    insert.bindLong(3, query.getLong(2))
+                    insert.bindLong(4, archived)
+                    insert.step()
+                    insert.reset()
+                }
+            }
+        }
+    }
+    val archivedFallback = archivedName(Label.DEFAULT_LABEL_NAME)
+    prepare(
+        """
+        INSERT OR IGNORE INTO labelTmp (name, isArchived)
+        SELECT CASE WHEN s.archived = 1 THEN ? ELSE ? END, s.archived
+        FROM Session s LEFT JOIN migration6LabelNames l ON l.title = s.label AND l.archived = s.archived
+        WHERE l.name IS NULL GROUP BY s.archived
+        """.trimIndent(),
+    ).use { insert ->
+        insert.bindText(1, archivedFallback)
+        insert.bindText(2, Label.DEFAULT_LABEL_NAME)
+        insert.step()
+    }
+    return archivedFallback
+}
+
+private fun SQLiteConnection.createVersion7Sessions() {
+    execSQL(
+        """
+        CREATE TABLE localSession (
+            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            timestamp INTEGER NOT NULL,
+            duration INTEGER NOT NULL,
+            interruptions INTEGER NOT NULL DEFAULT 0,
+            labelName TEXT NOT NULL DEFAULT 'PRODUCTIVITY_DEFAULT_LABEL',
+            notes TEXT NOT NULL DEFAULT '',
+            isWork INTEGER NOT NULL DEFAULT 1,
+            isArchived INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY(labelName, isArchived) REFERENCES localLabel(name, isArchived)
+                ON UPDATE CASCADE ON DELETE SET DEFAULT
+        )
+        """.trimIndent(),
+    )
+    execSQL("CREATE INDEX index_localSession_isArchived ON localSession(isArchived)")
+    execSQL("CREATE INDEX index_localSession_labelName ON localSession(labelName)")
+    execSQL("CREATE INDEX index_localSession_isWork ON localSession(isWork)")
+    execSQL("CREATE INDEX index_localSession_labelName_isArchived ON localSession(labelName, isArchived)")
+}
+
+private fun SQLiteConnection.sessionSequence(table: String): Long {
+    prepare("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").use { if (!it.step()) return 0 }
+    return prepare("SELECT seq FROM sqlite_sequence WHERE name = ?").use {
+        it.bindText(1, table)
+        if (it.step()) it.getLong(0) else 0
+    }
+}
+
+private fun SQLiteConnection.restoreSessionSequence(table: String, sequence: Long) {
+    if (sequence <= sessionSequence(table)) return
+    execSQL("INSERT INTO sqlite_sequence(name, seq) SELECT '$table', 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = '$table')")
+    execSQL("UPDATE sqlite_sequence SET seq = $sequence WHERE name = '$table'")
+}
+
+private fun SQLiteConnection.restoreLegacyProfiles() {
+    prepare("SELECT 1 FROM sqlite_temp_master WHERE name = 'migration6Profiles'").use { if (!it.step()) return }
+    val occupied = SyncSchema.presetIds.keys.toMutableSet()
+    prepare("SELECT name FROM migration6Profiles").use { query ->
+        while (query.step()) occupied.add(query.getText(0))
+    }
+    prepare("SELECT * FROM migration6Profiles ORDER BY name").use { query ->
+        prepare(
+            """
+            INSERT INTO localTimerProfile (name, workDuration, breakDuration, isLongBreakEnabled,
+                                          longBreakDuration, sessionsBeforeLongBreak) VALUES (?, ?, ?, ?, ?, ?)
+            """.trimIndent(),
+        ).use { insert ->
+            while (query.step()) {
+                val original = query.getText(0)
+                var name = original
+                if (original in SyncSchema.presetIds) {
+                    name += " · legacy"
+                    while (!occupied.add(name)) name += "_"
+                }
+                insert.bindText(1, name)
+                for (index in 1..5) insert.bindLong(index + 1, query.getLong(index))
+                insert.step()
+                insert.reset()
+            }
+        }
+    }
+    execSQL("DROP TABLE migration6Profiles")
+}
 
 val MIGRATION_7_8: Migration =
     object : Migration(7, 8) {
@@ -206,7 +288,9 @@ val MIGRATION_7_8: Migration =
 val MIGRATION_8_9: Migration =
     object : Migration(8, 9) {
         override fun migrate(connection: SQLiteConnection) {
-            connection.execSQL("PRAGMA foreign_keys=off;")
+            val watermark = connection.sessionSequence("localSession")
+            connection.execSQL("CREATE TEMP TABLE migration8Sessions AS SELECT * FROM localSession")
+            connection.execSQL("DROP TABLE localSession")
 
             // Create LocalTimerProfile table
             connection.execSQL(
@@ -301,7 +385,16 @@ val MIGRATION_8_9: Migration =
             connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_localLabel_name_isArchived ON localLabel(name, isArchived);")
             connection.execSQL("CREATE INDEX IF NOT EXISTS index_localLabel_timerProfileName ON localLabel(timerProfileName);")
 
-            connection.execSQL("PRAGMA foreign_keys=on;")
+            connection.createVersion7Sessions()
+            connection.execSQL(
+                """
+                INSERT INTO localSession (id, timestamp, duration, interruptions, labelName, notes, isWork, isArchived)
+                SELECT id, timestamp, duration, interruptions, labelName, COALESCE(notes, ''), isWork, isArchived FROM migration8Sessions
+                """.trimIndent(),
+            )
+            connection.execSQL("DROP TABLE migration8Sessions")
+            connection.restoreSessionSequence("localSession", watermark)
+            connection.restoreLegacyProfiles()
         }
     }
 
@@ -310,6 +403,11 @@ val MIGRATION_9_10: Migration =
         override fun migrate(connection: SQLiteConnection) {
             connection.execSQL("ALTER TABLE localSession ADD COLUMN timingJson TEXT")
         }
+    }
+
+val MIGRATION_10_11: Migration =
+    object : Migration(10, 11) {
+        override fun migrate(connection: SQLiteConnection) = SyncSchema.migrate(connection)
     }
 
 val MIGRATIONS =
@@ -323,4 +421,5 @@ val MIGRATIONS =
         MIGRATION_7_8,
         MIGRATION_8_9,
         MIGRATION_9_10,
+        MIGRATION_10_11,
     )

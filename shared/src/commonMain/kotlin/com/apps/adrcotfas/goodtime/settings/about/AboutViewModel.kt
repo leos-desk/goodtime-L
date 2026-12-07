@@ -20,13 +20,18 @@ package com.apps.adrcotfas.goodtime.settings.about
 import androidx.lifecycle.ViewModel
 import com.apps.adrcotfas.goodtime.common.FeedbackHelper
 import com.apps.adrcotfas.goodtime.common.UrlOpener
+import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
 
 class AboutViewModel(
     private val urlOpener: UrlOpener,
     private val feedbackHelper: FeedbackHelper,
 ) : ViewModel() {
     fun openSourceCode() {
-        urlOpener.openUrl(REPO_URL)
+        urlOpener.openUrl(if (getPlatformConfiguration().isAndroid) GOODTIME_L_REPO_URL else REPO_URL)
+    }
+
+    fun openReleases() {
+        urlOpener.openUrl("$GOODTIME_L_REPO_URL/releases")
     }
 
     fun openTranslationPage() {
@@ -38,12 +43,21 @@ class AboutViewModel(
     }
 
     fun sendFeedback() {
+        if (getPlatformConfiguration().isAndroid) {
+            urlOpener.openUrl("$GOODTIME_L_REPO_URL/issues")
+        } else {
+            sendEmailFeedback()
+        }
+    }
+
+    fun sendEmailFeedback() {
         feedbackHelper.sendFeedback()
     }
 
     companion object {
         const val GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.apps.adrcotfas.goodtime"
         const val REPO_URL = "https://github.com/adrcotfas/goodtime"
+        private const val GOODTIME_L_REPO_URL = "https://github.com/leos-desk/goodtime-L"
         const val TRANSLATE_URL = "https://crowdin.com/project/goodtime"
     }
 }

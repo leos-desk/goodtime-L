@@ -1,0 +1,46 @@
+{
+  "en-US": {
+    "id": 1033,
+    "language": "en",
+    "country": "US",
+    "title": "Choose an installation location",
+    "description": "Setup will create a Goodtime-L folder inside this location. You can also select an existing Goodtime-L folder.",
+    "pathLabel": "Installation location",
+    "legacyError": "The old version uses the application data directory. Back up your data before uninstalling the old version and running Setup again.",
+    "openApp": "Open Goodtime-L",
+    "desktopShortcut": "Add a desktop shortcut"
+  },
+  "zh-CN": {
+    "id": 2052,
+    "language": "zh",
+    "country": "CN",
+    "title": "选择安装位置",
+    "description": "安装程序会在所选位置下创建 Goodtime-L 文件夹。也可以直接选择已有的 Goodtime-L 文件夹。",
+    "pathLabel": "安装位置",
+    "legacyError": "旧版安装在应用数据目录。请先备份本地数据，再卸载旧版并重新运行安装程序。",
+    "openApp": "打开 Goodtime-L",
+    "desktopShortcut": "添加桌面图标"
+  },
+  "ja-JP": {
+    "id": 1041,
+    "language": "ja",
+    "country": "JP",
+    "title": "インストール先を選択",
+    "description": "選択した場所に Goodtime-L フォルダーを作成します。既存の Goodtime-L フォルダーを選択することもできます。",
+    "pathLabel": "インストール先",
+    "legacyError": "旧バージョンはアプリのデータフォルダーにあります。データをバックアップしてから旧バージョンをアンインストールし、セットアップを再実行してください。",
+    "openApp": "Goodtime-L を起動",
+    "desktopShortcut": "デスクトップにショートカットを追加"
+  },
+  "de-DE": {
+    "id": 1031,
+    "language": "de",
+    "country": "DE",
+    "title": "Installationsort auswählen",
+    "description": "Am ausgewählten Ort wird ein Ordner namens Goodtime-L erstellt. Sie können auch einen vorhandenen Goodtime-L-Ordner auswählen.",
+    "pathLabel": "Installationsort",
+    "legacyError": "Die alte Version liegt im Anwendungsdatenordner. Sichern Sie Ihre Daten, deinstallieren Sie die alte Version und starten Sie das Setup erneut.",
+    "openApp": "Goodtime-L öffnen",
+    "desktopShortcut": "Desktopverknüpfung hinzufügen"
+  }
+}

@@ -20,6 +20,7 @@ package com.apps.adrcotfas.goodtime.data.local
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.execSQL
 import androidx.test.platform.app.InstrumentationRegistry
+import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATIONS
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_6_7
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_7_8
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATION_8_9
@@ -141,6 +142,26 @@ class ProductivityDatabaseTest {
                 assertTrue(it.isNull(2))
             }
         }
+    }
+
+    @Test
+    fun migrate6To11_preservesArchivedDuplicateAndLegacyTimerProfile() = checkSyncMigration(6)
+
+    @Test
+    fun migrate7To11_preservesArchivedHistory() = checkSyncMigration(7)
+
+    @Test
+    fun migrate8To11_preservesSessionRowsAcrossProfileSchemaChange() = checkSyncMigration(8)
+
+    @Test
+    fun migrate9To11_preservesUnknownPausePositionsAndCustomProfile() = checkSyncMigration(9)
+
+    @Test
+    fun migrate10To11_preservesKnownPausesAndLocalForeignKeys() = checkSyncMigration(10)
+
+    private fun checkSyncMigration(version: Int) {
+        helper.createDatabase(version).use { it.seedLegacyDatabase(version) }
+        helper.runMigrationsAndValidate(11, MIGRATIONS.toList()).use { it.assertMigratedLegacyDatabase(version) }
     }
 
 }

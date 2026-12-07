@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="lan_local_address">This device: %1$s</string>
+    <string name="lan_title">Device sync</string>
+    <string name="lan_back">Back</string>
+    <string name="lan_paired">Paired devices</string>
+    <string name="lan_no_peers">No paired devices</string>
+    <string name="lan_online">Connected</string>
+    <string name="lan_offline">Offline</string>
+    <string name="lan_connecting">Connecting…</string>
+    <string name="lan_syncing">Syncing…</string>
+    <string name="lan_last_sync">Last sync %1$s</string>
+    <string name="lan_sync_now">Sync now</string>
+    <string name="lan_reconnect">Reconnect</string>
+    <string name="lan_disconnect">Disconnect</string>
+    <string name="lan_remove">Unpair</string>
+    <string name="lan_remove_confirm">Unpair from %1$s? Both devices keep their existing records.</string>
+    <string name="lan_cancel">Cancel</string>
+    <string name="lan_permission">Allow local network access</string>
+    <string name="lan_permission_explanation">Allow local network access to find and sync with Goodtime-L devices nearby.</string>
+    <string name="lan_discovery_title">Nearby devices</string>
+    <string name="lan_pair_instructions">Connect both devices to the same local network and open Device sync on the other device.</string>
+    <string name="lan_pair">Pair</string>
+    <string name="lan_manual">Enter IP address</string>
+    <string name="lan_refresh">Search again</string>
+    <string name="lan_auto_sync">Auto sync</string>
+    <string name="lan_auto_reconnect">Auto reconnect</string>
+    <string name="lan_allow_discovery">Allow local discovery</string>
+    <string name="lan_ip_address">Local IP address</string>
+    <string name="lan_compare_code">Confirm pairing</string>
+    <string name="lan_codes_match">The codes match on both devices</string>
+    <string name="lan_confirm">Confirm</string>
+    <string name="lan_waiting_peer">Waiting for the other device</string>
+    <string name="lan_busy">The other device is busy. Try again in a moment.</string>
+    <string name="lan_rejected">Pairing or connection was declined.</string>
+    <string name="lan_expired">The pairing code expired. Search and try again.</string>
+    <string name="lan_identity_changed">Could not verify the device identity.</string>
+    <string name="lan_failed">Sync failed. Existing records are still available.</string>
+    <string name="lan_discovery_failed">Discovery is unavailable. Enter the local IP address to connect.</string>
+    <string name="lan_unreachable">Could not connect. Check the Wi-Fi connection and the other device.</string>
+    <string name="lan_trust_revoked">The other device has unpaired.</string>
+    <string name="lan_incompatible_version">The devices use incompatible LAN sync versions. Update both apps.</string>
+</resources>

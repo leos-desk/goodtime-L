@@ -43,15 +43,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
 
 data class StatisticsUiState(
     val isLoading: Boolean = true,
@@ -87,6 +88,7 @@ class StatisticsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(StatisticsUiState())
     val uiState = _uiState.asStateFlow()
+    private val clock = MutableStateFlow(StatisticsClock(timeProvider.now(), TimeZone.currentSystemDefault()))
 
     init {
         loadData()
@@ -114,16 +116,20 @@ class StatisticsViewModel(
 
     private fun loadData() {
         viewModelScope.launch {
-            val settings = settingsRepository.settings.first()
-            _uiState.update {
-                it.copy(
-                    isPro = settings.isPro,
-                    workDayStart = settings.workdayStart,
-                    firstDayOfWeek = DayOfWeek(settings.firstDayOfWeek),
-                    is24HourFormat = timeFormatProvider.is24HourFormat(),
-                )
-            }
+            settingsRepository.select { Triple(it.isPro, it.workdayStart, it.firstDayOfWeek) }
+                .collect { (isPro, workdayStart, firstDayOfWeek) ->
+                    _uiState.update {
+                        it.copy(
+                            isPro = isPro,
+                            workDayStart = workdayStart,
+                            firstDayOfWeek = DayOfWeek(firstDayOfWeek),
+                            is24HourFormat = timeFormatProvider.is24HourFormat(),
+                        )
+                    }
+                }
+        }
 
+        viewModelScope.launch {
             settingsRepository
                 .select { it.statisticsSettings }
                 .flatMapLatest { statisticsSettings ->
@@ -145,26 +151,24 @@ class StatisticsViewModel(
         }
 
         viewModelScope.launch {
-            uiState
+            val sessions = uiState
                 .filter { it.labels.isNotEmpty() }
                 .map { it.selectedLabels }
                 .distinctUntilChanged()
-                .flatMapLatest { selectedLabels ->
-                    localDataRepo
-                        .selectSessionsByLabels(selectedLabels)
-                        .map { sessions ->
-                            withContext(defaultDispatcher) {
-                                computeStatisticsData(
-                                    sessions = sessions,
-                                    firstDayOfWeek = uiState.value.firstDayOfWeek,
-                                    secondOfDay = uiState.value.workDayStart,
-                                )
-                            }
-                        }
-                }.collect { data ->
-                    _uiState.update { it.copy(statisticsData = data, isLoading = false) }
+                .flatMapLatest(localDataRepo::selectSessionsByLabels)
+            val calendarSettings = uiState.map { it.firstDayOfWeek to it.workDayStart }.distinctUntilChanged()
+            combine(sessions, calendarSettings, clock) { rows, (firstDayOfWeek, workdayStart), current ->
+                withContext(defaultDispatcher) {
+                    computeStatisticsData(rows, firstDayOfWeek, workdayStart, current.now, current.zone)
                 }
+            }.collect { data ->
+                _uiState.update { it.copy(statisticsData = data, isLoading = false) }
+            }
         }
+    }
+
+    internal fun refreshCalendar(current: StatisticsClock) {
+        clock.value = current
     }
 
     fun setSelectedLabels(selectedLabels: List<String>) {

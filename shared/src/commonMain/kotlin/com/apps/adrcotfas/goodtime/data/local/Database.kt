@@ -21,12 +21,24 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import com.apps.adrcotfas.goodtime.data.local.migrations.MIGRATIONS
+import com.apps.adrcotfas.goodtime.data.sync.SyncDao
+import com.apps.adrcotfas.goodtime.data.sync.SyncDirty
+import com.apps.adrcotfas.goodtime.data.sync.SyncEntry
+import com.apps.adrcotfas.goodtime.data.sync.SyncPeerCursor
+import com.apps.adrcotfas.goodtime.data.sync.SyncSchema
+import com.apps.adrcotfas.goodtime.data.sync.SyncState
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 @Database(
-    entities = [LocalLabel::class, LocalSession::class, LocalTimerProfile::class],
-    version = 10,
+    entities = [
+        LocalLabel::class, LocalSession::class, LocalTimerProfile::class,
+        SyncDirty::class, SyncEntry::class, SyncPeerCursor::class, SyncState::class,
+    ],
+    version = 11,
     exportSchema = true,
 )
 @ConstructedBy(ProductivityDatabaseConstructor::class)
@@ -36,6 +48,8 @@ abstract class ProductivityDatabase : RoomDatabase() {
     abstract fun sessionsDao(): SessionDao
 
     abstract fun timerProfileDao(): TimerProfileDao
+
+    internal abstract fun syncDao(): SyncDao
 }
 
 // The Room compiler generates the `actual` implementations.
@@ -49,29 +63,42 @@ expect fun getDatabaseDriver(): SQLiteDriver
 fun getRoomDatabase(
     builder: RoomDatabase.Builder<ProductivityDatabase>,
     driver: SQLiteDriver,
-): ProductivityDatabase = builder
-    .addMigrations(*MIGRATIONS)
-    .setDriver(driver)
-    .fallbackToDestructiveMigration(dropAllTables = true)
-    .build()
+): ProductivityDatabase {
+    return builder.configure(driver).build()
+}
+
+private fun RoomDatabase.Builder<ProductivityDatabase>.configure(driver: SQLiteDriver) =
+    addMigrations(*MIGRATIONS).addCallback(SyncSchema.NewDatabase).setDriver(driver)
 
 /**
  * Owns the single live [ProductivityDatabase] instance. A backup restore closes the current
  * instance and calls [reopen] to build a fresh one on the restored file; resolving the
  * database through this holder always yields the live instance.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class DatabaseHolder(
-    private val builder: RoomDatabase.Builder<ProductivityDatabase>,
+    builder: RoomDatabase.Builder<ProductivityDatabase>,
 ) {
-    var current: ProductivityDatabase = build()
+    private val restored = AtomicBoolean(false)
+    private val configuredBuilder = builder.configure(getDatabaseDriver()).addCallback(
+        object : RoomDatabase.Callback() {
+            override fun onOpen(connection: SQLiteConnection) {
+                if (restored.load()) {
+                    SyncSchema.renewStream(connection)
+                    restored.store(false)
+                }
+            }
+        },
+    )
+
+    var current: ProductivityDatabase = configuredBuilder.build()
         private set
 
-    fun reopen(): ProductivityDatabase {
-        current = build()
+    fun reopen(renewStream: Boolean = true): ProductivityDatabase {
+        restored.store(renewStream)
+        current = configuredBuilder.build()
         return current
     }
-
-    private fun build(): ProductivityDatabase = getRoomDatabase(builder, getDatabaseDriver())
 }
 
 const val DATABASE_NAME = "goodtime-db"

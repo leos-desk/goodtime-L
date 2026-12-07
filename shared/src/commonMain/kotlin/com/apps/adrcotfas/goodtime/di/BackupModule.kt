@@ -17,18 +17,30 @@
  */
 package com.apps.adrcotfas.goodtime.di
 
+import androidx.room.RoomDatabase
 import com.apps.adrcotfas.goodtime.backup.BackupFileManager
 import com.apps.adrcotfas.goodtime.backup.BackupPrompter
+import com.apps.adrcotfas.goodtime.backup.StagedBackupValidator
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
 import com.apps.adrcotfas.goodtime.data.local.DatabaseHolder
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
+import com.apps.adrcotfas.goodtime.data.local.ProductivityDatabase
+import com.apps.adrcotfas.goodtime.data.local.validateBackup
 import okio.FileSystem
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+internal fun interface BackupDatabaseBuilder {
+    fun builder(path: String): RoomDatabase.Builder<ProductivityDatabase>
+}
+
 val coreBackupModule: Module =
     module {
+        single {
+            val backupDatabase = get<BackupDatabaseBuilder>()
+            StagedBackupValidator { path -> validateBackup(path, backupDatabase.builder(path)) }
+        }
         single<BackupFileManager> {
             BackupFileManager(
                 get<FileSystem>(),
@@ -39,6 +51,7 @@ val coreBackupModule: Module =
                 get<BackupPrompter>(),
                 get<LocalDataRepository>(),
                 getWith("BackupManager"),
+                get<StagedBackupValidator>(),
             )
         }
     }

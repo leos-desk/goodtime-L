@@ -24,6 +24,7 @@ import com.apps.adrcotfas.goodtime.bl.TimerManager.Companion.COUNT_UP_HARD_LIMIT
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepositoryImpl
 import com.apps.adrcotfas.goodtime.data.model.Label
+import com.apps.adrcotfas.goodtime.data.model.PauseInterval
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_WORK_DURATION
 import com.apps.adrcotfas.goodtime.data.settings.BreakBudgetData
@@ -311,6 +312,7 @@ class TimerManagerTest {
                         endTime = startTime + oneMinute + oneMinute,
                         timeAtPause = DEFAULT_DURATION,
                         timeSpentPaused = oneMinute,
+                        pauseIntervals = listOf(PauseInterval(oneMinute, oneMinute + oneMinute)),
                         type = TimerType.FOCUS,
                         state = TimerState.FINISHED,
                     ),

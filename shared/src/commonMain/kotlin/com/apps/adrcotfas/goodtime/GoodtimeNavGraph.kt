@@ -40,6 +40,7 @@ import com.apps.adrcotfas.goodtime.main.NotificationSettingsDest
 import com.apps.adrcotfas.goodtime.main.OnboardingDest
 import com.apps.adrcotfas.goodtime.main.ProDest
 import com.apps.adrcotfas.goodtime.main.SettingsDest
+import com.apps.adrcotfas.goodtime.main.DeviceSyncDest
 import com.apps.adrcotfas.goodtime.main.StatsDest
 import com.apps.adrcotfas.goodtime.main.TimerDurationsDest
 import com.apps.adrcotfas.goodtime.main.UserInterfaceDest
@@ -64,6 +65,7 @@ fun NavGraphBuilder.goodtimeNavGraph(
     onSurfaceClick: () -> Unit,
     hideBottomBar: () -> Boolean,
     onUpdateClicked: (() -> Unit)?,
+    deviceSync: DeviceSyncEntry? = null,
 ) {
     composable<OnboardingDest> { OnboardingScreen() }
     composable<MainDest> {
@@ -105,6 +107,8 @@ fun NavGraphBuilder.goodtimeNavGraph(
     }
     composable<SettingsDest> {
         SettingsScreen(
+            deviceSyncTitle = deviceSync?.title?.invoke(),
+            onNavigateToDeviceSync = deviceSync?.let { { navController.navigate(DeviceSyncDest) } },
             onNavigateToUserInterface = {
                 navController.navigate(
                     UserInterfaceDest,
@@ -120,6 +124,9 @@ fun NavGraphBuilder.goodtimeNavGraph(
             },
             onNavigateBack = navController::popBackStack2,
         )
+    }
+    if (deviceSync != null) {
+        composable<DeviceSyncDest> { deviceSync.content { navController.popBackStack2() } }
     }
     composable<TimerDurationsDest> {
         TimerProfileScreen(

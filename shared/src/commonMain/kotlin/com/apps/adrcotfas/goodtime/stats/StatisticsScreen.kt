@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.apps.adrcotfas.goodtime.bl.LabelData
 import com.apps.adrcotfas.goodtime.bl.isDefault
+import com.apps.adrcotfas.goodtime.common.Time
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.ui.ConfirmationDialog
 import com.apps.adrcotfas.goodtime.ui.DatePickerDialog
@@ -71,7 +72,9 @@ import goodtime_productivity.shared.generated.resources.stats_delete_selected_se
 import goodtime_productivity.shared.generated.resources.stats_overview
 import goodtime_productivity.shared.generated.resources.stats_timeline
 import goodtime_productivity.shared.generated.resources.unlock_premium
+import kotlinx.coroutines.delay
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -110,6 +113,23 @@ fun StatisticsScreen(
     var showEditLabelConfirmationDialog by rememberSaveable { mutableStateOf(false) }
 
     val isLoading = uiState.isLoading || isLoadingHistoryChartData
+
+    LaunchedEffect(viewModel, historyViewModel, uiState.workDayStart) {
+        val workdayStart = uiState.workDayStart
+        var previousDay: Pair<TimeZone, LocalDate>? = null
+        while (true) {
+            val now = Clock.System.now().toEpochMilliseconds()
+            val zone = TimeZone.currentSystemDefault()
+            val day = zone to Time.workdayDate(now, workdayStart, zone)
+            if (day != previousDay) {
+                val clock = StatisticsClock(now, zone)
+                viewModel.refreshCalendar(clock)
+                historyViewModel.refreshCalendar(clock)
+                previousDay = day
+            }
+            delay(60_000L - now.mod(60_000L))
+        }
+    }
 
     LaunchedEffect(uiState.labels, uiState.selectedLabels) {
         historyViewModel.setSelectedLabels(uiState.labels.filter { it.name in uiState.selectedLabels })

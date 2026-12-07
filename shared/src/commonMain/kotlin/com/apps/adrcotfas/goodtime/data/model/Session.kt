@@ -37,6 +37,10 @@ data class Session(
     val isArchived: Boolean,
     val timing: SessionTiming? = null,
 ) {
+    val startTimestamp: Long
+        get() = timing?.start?.takeIf { it < timestamp }
+            ?: (timestamp - (duration + interruptions.coerceAtLeast(0)) * 60_000L)
+
     companion object {
         fun create(
             timestamp: Long,

@@ -34,12 +34,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.apps.adrcotfas.goodtime.main.MainViewModel
+import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
 import com.apps.adrcotfas.goodtime.ui.IconListItem
 import com.apps.adrcotfas.goodtime.ui.SubtleHorizontalDivider
 import com.apps.adrcotfas.goodtime.ui.TopBar
 import compose.icons.EvaIcons
 import compose.icons.evaicons.Outline
 import compose.icons.evaicons.outline.BookOpen
+import compose.icons.evaicons.outline.Download
+import compose.icons.evaicons.outline.Email
 import compose.icons.evaicons.outline.Github
 import compose.icons.evaicons.outline.Globe
 import compose.icons.evaicons.outline.PaperPlane
@@ -48,9 +51,11 @@ import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.about_acknowledgements
 import goodtime_productivity.shared.generated.resources.about_and_feedback_title
 import goodtime_productivity.shared.generated.resources.about_app_intro
+import goodtime_productivity.shared.generated.resources.about_email_feedback
 import goodtime_productivity.shared.generated.resources.about_feedback
 import goodtime_productivity.shared.generated.resources.about_open_source_licenses
 import goodtime_productivity.shared.generated.resources.about_rate_this_app
+import goodtime_productivity.shared.generated.resources.about_releases
 import goodtime_productivity.shared.generated.resources.about_source_code
 import goodtime_productivity.shared.generated.resources.about_translate_this_app
 import goodtime_productivity.shared.generated.resources.tutorial_title
@@ -69,6 +74,8 @@ fun AboutScreen(
     onNavigateToMain: () -> Unit,
 ) {
     val listState = rememberScrollState()
+    val isAndroid = getPlatformConfiguration().isAndroid
+    val distributionTitle = stringResource(if (isAndroid) Res.string.about_releases else Res.string.about_rate_this_app)
     Scaffold(
         topBar = {
             TopBar(
@@ -157,6 +164,14 @@ fun AboutScreen(
                     aboutViewModel.sendFeedback()
                 },
             )
+            if (isAndroid) {
+                val emailTitle = stringResource(Res.string.about_email_feedback)
+                IconListItem(
+                    title = emailTitle,
+                    icon = { Icon(EvaIcons.Outline.Email, contentDescription = emailTitle) },
+                    onClick = aboutViewModel::sendEmailFeedback,
+                )
+            }
             IconListItem(
                 title = stringResource(Res.string.about_translate_this_app),
                 icon = {
@@ -170,15 +185,15 @@ fun AboutScreen(
                 },
             )
             IconListItem(
-                title = stringResource(Res.string.about_rate_this_app),
+                title = distributionTitle,
                 icon = {
                     Icon(
-                        EvaIcons.Outline.Star,
-                        contentDescription = stringResource(Res.string.about_rate_this_app),
+                        if (isAndroid) EvaIcons.Outline.Download else EvaIcons.Outline.Star,
+                        contentDescription = distributionTitle,
                     )
                 },
                 onClick = {
-                    aboutViewModel.openGooglePlay()
+                    if (isAndroid) aboutViewModel.openReleases() else aboutViewModel.openGooglePlay()
                 },
             )
         }

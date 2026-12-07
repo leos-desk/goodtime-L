@@ -24,8 +24,8 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import goodtime_productivity.shared.generated.resources.Res
-import goodtime_productivity.shared.generated.resources.contact_address
 import goodtime_productivity.shared.generated.resources.feedback_title
+import goodtime_productivity.shared.generated.resources.goodtime_l_feedback_address
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 
@@ -35,8 +35,7 @@ class AndroidFeedbackHelper(
     override fun sendFeedback() {
         runBlocking {
             val email = Intent(Intent.ACTION_SENDTO)
-            email.data = Uri.Builder().scheme("mailto").build()
-            email.putExtra(Intent.EXTRA_EMAIL, arrayOf(getString(Res.string.contact_address)))
+            email.data = Uri.fromParts("mailto", getString(Res.string.goodtime_l_feedback_address), null)
             email.putExtra(Intent.EXTRA_SUBJECT, getString(Res.string.feedback_title))
             email.putExtra(
                 Intent.EXTRA_TEXT,

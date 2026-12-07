@@ -37,6 +37,7 @@ import kotlinx.serialization.json.Json
 class SettingsRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
     private val log: Logger,
+    private val default: AppSettings = AppSettings(),
 ) : SettingsRepository {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -102,7 +103,6 @@ class SettingsRepositoryImpl(
     }
 
     private fun Preferences.toAppSettings(): AppSettings {
-        val default = AppSettings()
         return AppSettings(
             isPro = this[Keys.isProKey] ?: default.isPro,
             timeProfilesInitialized = this[Keys.timerProfilesInitializedKey] ?: default.timeProfilesInitialized,

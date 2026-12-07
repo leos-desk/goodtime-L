@@ -38,7 +38,7 @@ import com.apps.adrcotfas.goodtime.ui.DropdownMenuBox
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.stats_focus_break_ratio
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.round
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.minutes
 
 @Composable
@@ -65,8 +65,8 @@ fun WorkBreakRatioSection(
         }
 
     val denominator = totalWork + totalBreak
-    val workPercentage = if (denominator > 0) round((totalWork.toDouble() * 100) / denominator) else 0.0
-    val breakPercentage = if (denominator > 0) round(100 - workPercentage) else 0.0
+    val workPercentage = if (denominator > 0) (totalWork.toDouble() / denominator * 100).roundToInt() else 0
+    val breakPercentage = if (denominator > 0) 100 - workPercentage else 0
 
     Column(
         modifier =
@@ -137,11 +137,11 @@ fun WorkBreakRatioSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    workPercentage.toInt().toString() + "%",
+                    "$workPercentage%",
                     style = MaterialTheme.typography.bodyMedium.copy(color = color),
                 )
                 Text(
-                    breakPercentage.toInt().toString() + "%",
+                    "$breakPercentage%",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

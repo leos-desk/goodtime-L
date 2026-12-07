@@ -12,6 +12,8 @@ plugins {
 }
 
 kotlin {
+    jvm("desktop")
+
     android {
         namespace = "com.apps.adrcotfas.goodtime"
         compileSdk =
@@ -51,6 +53,8 @@ kotlin {
         }
     }
 
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
         all {
             languageSettings.apply {
@@ -59,6 +63,10 @@ kotlin {
                 optIn("kotlin.time.ExperimentalTime")
             }
         }
+
+        val lanMain by creating { dependsOn(commonMain.get()) }
+        androidMain.get().dependsOn(lanMain)
+        getByName("desktopMain").dependsOn(lanMain)
 
         androidMain.dependencies {
             api(libs.androidx.activity.compose)
@@ -71,6 +79,7 @@ kotlin {
 
             implementation(libs.work.runtime.ktx)
             implementation(libs.ui.tooling)
+            implementation(libs.androidx.paging.runtime)
         }
 
         commonMain.dependencies {
@@ -104,8 +113,17 @@ kotlin {
             api(libs.touchlab.kermit)
             implementation(libs.vico.compose)
             implementation(libs.vico.compose.m3)
-            implementation(libs.androidx.paging.runtime)
+            implementation(libs.androidx.paging.common)
             implementation(libs.androidx.paging.compose)
+        }
+
+        getByName("desktopMain") {
+            dependencies {
+                implementation(libs.androidx.sqlite.bundled)
+                implementation(libs.jna.platform)
+                implementation(libs.jmdns)
+                implementation(libs.bouncycastle.pkix)
+            }
         }
 
         commonTest.dependencies {
@@ -182,6 +200,7 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
+    add("kspDesktop", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }

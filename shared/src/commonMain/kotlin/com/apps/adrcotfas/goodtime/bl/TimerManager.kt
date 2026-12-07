@@ -468,6 +468,34 @@ class TimerManager(
         }
     }
 
+    /** Applies a completion choice to the record already saved by [finish]. */
+    fun completeFinishedSession(
+        expected: TimerRuntimeState,
+        session: Session?,
+        includeIdle: Boolean,
+        startNext: Boolean,
+    ): Boolean {
+        val data = timerData.value
+        if (data.runtime != expected || !expected.state.isFinished) return false
+        val now = timeProvider.elapsedRealtime()
+        val idle = now - expected.endTime
+        if (includeIdle && session != null && idle in 1 until AUTOSTART_TIMEOUT) {
+            finishedSessionsHandler.extendSession(
+                session, idle, FinishedSessionFactory.creditedIdleMinutes(expected, idle),
+            )
+        }
+
+        when {
+            !startNext -> reset(FinishActionType.MANUAL_DO_NOTHING)
+            data.isBreakBudgetDepleted(now) -> {
+                reset(FinishActionType.MANUAL_DO_NOTHING)
+                start()
+            }
+            else -> next()
+        }
+        return true
+    }
+
     /**
      * Called automatically when autoStart is enabled and the time is up or manually at the end of a session.
      */

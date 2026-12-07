@@ -41,6 +41,8 @@ interface LocalDataRepository {
         newSession: Session,
     )
 
+    suspend fun extendFinishedSession(id: Long, expectedTimestamp: Long, end: Long, extraMinutes: Long)
+
     suspend fun updateSessionsLabel(
         newLabel: String,
         selection: SessionSelection,

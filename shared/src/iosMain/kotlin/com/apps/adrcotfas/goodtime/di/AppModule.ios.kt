@@ -63,6 +63,7 @@ import platform.Foundation.NSUserDomainMask
 actual val platformModule: Module =
     module {
         single<RoomDatabase.Builder<ProductivityDatabase>> { getDatabaseBuilder() }
+        single { BackupDatabaseBuilder { path -> getDatabaseBuilder(path) } }
 
         single<FileSystem> { FileSystem.SYSTEM }
 

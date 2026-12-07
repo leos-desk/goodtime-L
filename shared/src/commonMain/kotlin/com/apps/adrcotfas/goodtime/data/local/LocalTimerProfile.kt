@@ -19,6 +19,7 @@ package com.apps.adrcotfas.goodtime.data.local
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_BREAK_DURATION
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_LONG_BREAK_DURATION
@@ -28,6 +29,7 @@ import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_WOR
 
 @Entity(
     tableName = "localTimerProfile",
+    indices = [Index(value = ["syncId"], unique = true)],
 )
 data class LocalTimerProfile(
     @PrimaryKey
@@ -48,6 +50,7 @@ data class LocalTimerProfile(
     val sessionsBeforeLongBreak: Int,
     @ColumnInfo(defaultValue = "$DEFAULT_WORK_BREAK_RATIO")
     val workBreakRatio: Int,
+    val syncId: String? = null,
 ) {
     companion object {
         const val DEFAULT_PROFILE_NAME = "25/5"

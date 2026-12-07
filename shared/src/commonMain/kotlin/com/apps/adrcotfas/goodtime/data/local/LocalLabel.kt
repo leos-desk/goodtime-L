@@ -42,6 +42,7 @@ import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_WOR
         ),
     ],
     indices = [
+        Index(value = ["syncId"], unique = true),
         Index(value = ["name", "isArchived"], unique = true),
         Index(value = ["timerProfileName"]),
     ],
@@ -75,4 +76,5 @@ data class LocalLabel(
     val workBreakRatio: Int,
     @ColumnInfo(defaultValue = "0")
     val isArchived: Boolean,
+    val syncId: String? = null,
 )

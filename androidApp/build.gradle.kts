@@ -53,7 +53,15 @@ android {
             create("fdroid") {
                 dimension = "distribution"
             }
+            create("lan") {
+                dimension = "distribution"
+            }
         }
+    }
+
+    sourceSets.named("lan") {
+        kotlin.srcDir("src/fdroid/kotlin")
+        res.srcDir("src/fdroid/res")
     }
 
     buildFeatures {
@@ -115,11 +123,13 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        val isFdroid = variant.flavorName == "fdroid"
+        val usesGoogle = variant.flavorName == "google"
+        val hasLanSync = variant.flavorName != "fdroid"
         // Debug/test vs release/prod RevenueCat keys (same for now; replace as needed).
-        val revenueCatKey = if (isFdroid) "" else "goog_WJACaArOgxIPytSUVHDOgwjTZjN"
+        val revenueCatKey = if (usesGoogle) "goog_WJACaArOgxIPytSUVHDOgwjTZjN" else ""
         variant.buildConfigFields?.apply {
-            put("IS_FDROID", BuildConfigField("boolean", isFdroid.toString(), null))
+            put("IS_FDROID", BuildConfigField("boolean", (!usesGoogle).toString(), null))
+            put("HAS_LAN_SYNC", BuildConfigField("boolean", hasLanSync.toString(), null))
             put("REVENUECAT_API_KEY_DEBUG", BuildConfigField("String", "\"$revenueCatKey\"", null))
             put("REVENUECAT_API_KEY_RELEASE", BuildConfigField("String", "\"$revenueCatKey\"", null))
         }

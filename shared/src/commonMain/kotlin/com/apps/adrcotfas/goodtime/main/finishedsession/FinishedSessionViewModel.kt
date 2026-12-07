@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
 import com.apps.adrcotfas.goodtime.common.Time
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
+import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
 import com.apps.adrcotfas.goodtime.data.settings.select
 import goodtime_productivity.shared.generated.resources.Res
@@ -46,6 +47,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+
+fun finishedSessionWorkdayStart(workdayStart: Int, now: Long): Long =
+    Time.startOfTodayAdjusted(workdayStart, Time.toLocalDateTime(now))
+
+data class FinishedSessionTotals(val work: Long, val breaks: Long, val interrupted: Long)
+
+fun summarizeFinishedSessions(sessions: List<Session>): FinishedSessionTotals {
+    val (work, breaks) = sessions.partition(Session::isWork)
+    return FinishedSessionTotals(work.sumOf { it.duration }, breaks.sumOf { it.duration }, work.sumOf { it.interruptions })
+}
 
 data class FinishedSessionUiState(
     val isPro: Boolean = false,
@@ -130,18 +141,10 @@ class FinishedSessionViewModel(
                         )
                     }
                     localDataRepo.selectSessionsAfter(
-                        Time.startOfTodayAdjusted(
-                            secondOfDay = workdayStart,
-                            now = Time.toLocalDateTime(timeProvider.now()),
-                        ),
+                        finishedSessionWorkdayStart(workdayStart, timeProvider.now()),
                     )
                 }.collect { sessions ->
-                    val (todayWorkSessions, todayBreakSessions) =
-                        sessions.partition { session -> session.isWork }
-
-                    val todayWorkMinutes = todayWorkSessions.sumOf { it.duration }
-                    val todayBreakMinutes = todayBreakSessions.sumOf { it.duration }
-                    val todayInterruptedMinutes = todayWorkSessions.sumOf { it.interruptions }
+                    val (todayWorkMinutes, todayBreakMinutes, todayInterruptedMinutes) = summarizeFinishedSessions(sessions)
 
                     historyLoaded = true
                     finishedSessionUiState.update {

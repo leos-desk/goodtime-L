@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
+import com.apps.adrcotfas.goodtime.app.BuildConfig
 import com.apps.adrcotfas.goodtime.bl.notifications.NotificationArchManager
 import com.apps.adrcotfas.goodtime.main.GoodtimeMainActivity
 import com.apps.adrcotfas.goodtime.main.TimerViewModel
@@ -32,6 +34,12 @@ import com.apps.adrcotfas.goodtime.pip.enterPipIfNeeded
 import com.apps.adrcotfas.goodtime.pip.setupPictureInPicture
 import com.apps.adrcotfas.goodtime.platform.PlatformContext
 import com.apps.adrcotfas.goodtime.settings.restoreGoodtimeLauncherIfNeeded
+import com.apps.adrcotfas.goodtime.sync.LanPreferences
+import com.apps.adrcotfas.goodtime.sync.LanSyncEngine
+import com.apps.adrcotfas.goodtime.sync.androidDeviceSyncEntry
+import com.apps.adrcotfas.goodtime.sync.hasLanAccess
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.component.inject
 
@@ -43,6 +51,10 @@ class MainActivity : GoodtimeMainActivity() {
     private val notificationManager: NotificationArchManager by inject()
     private val timerViewModel: TimerViewModel by viewModel<TimerViewModel>()
 
+    private val syncEngine: LanSyncEngine by inject()
+    private val syncPreferences: LanPreferences by inject()
+    private var syncRequested = false
+    private var resumeSync: Job? = null
     private var isPipMode by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,9 +79,31 @@ class MainActivity : GoodtimeMainActivity() {
                     platformContext = platformContext,
                     mainViewModel = viewModel,
                     onUpdateClicked = { triggerAppUpdate() },
+                    deviceSync = if (BuildConfig.HAS_LAN_SYNC) remember {
+                        androidDeviceSyncEntry(syncEngine) { available ->
+                            syncRequested = true
+                            syncEngine.setAvailable(available)
+                        }
+                    } else null,
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (BuildConfig.HAS_LAN_SYNC) {
+            resumeSync = lifecycleScope.launch {
+                val enabled = syncRequested || syncPreferences.read().peers.isNotEmpty()
+                if (enabled) syncEngine.setAvailable(hasLanAccess())
+            }
+        }
+    }
+
+    override fun onStop() {
+        resumeSync?.cancel()
+        if (BuildConfig.HAS_LAN_SYNC) syncEngine.setAvailable(false)
+        super.onStop()
     }
 
     override fun onUserLeaveHint() {

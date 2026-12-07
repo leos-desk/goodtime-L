@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="TARGETDIR">
+      <Directory Id="GOODTIMEINSTALLROOT" Name="." />
+      <Directory Id="DesktopFolder" />
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="GoodtimeStartMenu" Guid="8A64FD98-F882-4C5D-B80B-349B06789AB2" Win64="yes">
+          <Shortcut Id="GoodtimeStart" Name="Goodtime-L (gtl)" Description="Goodtime-L"
+                    Target="[INSTALLDIR]Goodtime-L.exe" WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" Key="Software\Goodtime-L\Installer" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+          <RegistryValue Root="HKCU" Key="Software\Goodtime-L\Installer" Name="DesktopShortcut" Type="string" Value="0"/>
+          <RemoveFile Id="GoodtimeDesktopLink" Property="GOODTIMEDESKTOPOWNEDDIR" Name="Goodtime-L.lnk" On="uninstall"/>
+        </Component>
+      </Directory>
+    </DirectoryRef>
+    <FeatureRef Id="DefaultFeature">
+      <ComponentRef Id="GoodtimeStartMenu" />
+    </FeatureRef>
+    <SetDirectory Id="GOODTIMEINSTALLROOT" Value="[LocalAppDataFolder]Programs\" Sequence="ui">NOT GOODTIMEINSTALLROOT</SetDirectory>
+    <Property Id="WIXUI_INSTALLDIR" Value="GOODTIMEINSTALLROOT" />
+    <Property Id="INSTALLDIR" Secure="yes" />
+    <Property Id="GOODTIMEPARENT" Secure="yes" />
+    <Binary Id="GoodtimeCloseApp" SourceFile="@CloseApp@" />
+    <CustomAction Id="GoodtimeCloseRunning" BinaryKey="GoodtimeCloseApp"
+                  ExeCommand="&quot;[GOODTIMEPREVIOUSDIR]\Goodtime-L.exe&quot; &quot;[INSTALLDIR]Goodtime-L.exe&quot;"
+                  Execute="immediate" Impersonate="yes" Return="check" />
+
+    <!-- The upgrade search runs before AppSearch and supplies the installed product code. -->
+    <Property Id="GOODTIMEPREVIOUSDIR" Secure="yes">
+      <RegistrySearch Id="GoodtimePreviousDir" Root="HKCU" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\[JP_UPGRADABLE_FOUND]"
+                      Name="InstallLocation" />
+    </Property>
+    <Property Id="GOODTIMEPREVIOUSMACHINE" Secure="yes">
+      <RegistrySearch Id="GoodtimePreviousMachineDir" Root="HKLM" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\[JP_UPGRADABLE_FOUND]"
+                      Name="InstallLocation" />
+    </Property>
+    <CustomAction Id="GoodtimeSelectMachinePath" Property="GOODTIMEPREVIOUSDIR" Value="[GOODTIMEPREVIOUSMACHINE]" />
+    <SetDirectory Id="GOODTIMEINSTALLROOT" Action="GoodtimePreviousUiDir"
+                  Value="[GOODTIMEPREVIOUSDIR]" Sequence="ui">NOT Installed AND GOODTIMEPREVIOUSDIR</SetDirectory>
+    <SetDirectory Id="INSTALLDIR" Action="GoodtimePreviousQuietDir" Value="[GOODTIMEPREVIOUSDIR]"
+                  Sequence="execute">NOT Installed AND GOODTIMEPREVIOUSDIR AND UILevel &lt; 5 AND NOT GOODTIMEPARENT</SetDirectory>
+
+    <SetDirectory Id="INSTALLDIR" Action="GoodtimeNewQuietDir" Value="[LocalAppDataFolder]Programs\Goodtime-L\"
+                  Sequence="execute">NOT Installed AND NOT GOODTIMEPREVIOUSDIR AND UILevel &lt; 5 AND NOT GOODTIMEPARENT AND NOT INSTALLDIR</SetDirectory>
+
+    <Property Id="GOODTIMEDESKTOPCREATED" Secure="yes">
+      <RegistrySearch Id="GoodtimeDesktopOwned" Root="HKCU" Win64="yes" Type="raw"
+                      Key="Software\Goodtime-L\Installer" Name="DesktopShortcut"/>
+    </Property>
+    <CustomAction Id="GoodtimeOwnedDesktop" Property="GOODTIMEDESKTOPOWNEDDIR" Value="[DesktopFolder]"/>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="@OpenApp@" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="GOODTIMEDESKTOPTEXT" Value="@DesktopShortcut@" />
+    <Property Id="GOODTIMEDESKTOPSHORTCUT" Value="1" />
+    <CustomAction Id="GoodtimeLaunch" Directory="INSTALLDIR" ExeCommand="&quot;[INSTALLDIR]Goodtime-L.exe&quot;"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <CustomAction Id="GoodtimeMakeDesktopShortcut" Directory="INSTALLDIR"
+                  ExeCommand="&quot;[INSTALLDIR]Goodtime-L.exe&quot; --install-desktop-shortcut &quot;[ProgramMenuFolder].&quot; &quot;[DesktopFolder].&quot;"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <CustomAction Id="GoodtimeAppendBrowseFolder" Directory="GOODTIMEINSTALLROOT" Value="[GOODTIMEINSTALLROOT]Goodtime-L\" />
+
+    <!-- Uninstall and repair target the location registered by this package. -->
+    <Property Id="GOODTIMEINSTALLEDUSER" Secure="yes">
+      <RegistrySearch Id="GoodtimeUserInstallLocation" Root="HKCU" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{@ProductCode@}"
+                      Name="InstallLocation" />
+    </Property>
+    <Property Id="GOODTIMEINSTALLEDMACHINE" Secure="yes">
+      <RegistrySearch Id="GoodtimeMachineInstallLocation" Root="HKLM" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{@ProductCode@}"
+                      Name="InstallLocation" />
+    </Property>
+    <SetDirectory Id="INSTALLDIR" Action="GoodtimeRestoreUserDirectory"
+                  Value="[GOODTIMEINSTALLEDUSER]">Installed AND GOODTIMEINSTALLEDUSER</SetDirectory>
+    <SetDirectory Id="INSTALLDIR" Action="GoodtimeRestoreMachineDirectory" Value="[GOODTIMEINSTALLEDMACHINE]">
+      Installed AND NOT GOODTIMEINSTALLEDUSER AND GOODTIMEINSTALLEDMACHINE
+    </SetDirectory>
+    <SetDirectory Id="GOODTIMEINSTALLROOT" Action="SetGoodtimeUnattendedParent"
+                  Value="[GOODTIMEPARENT]" Sequence="execute">UILevel &lt; 5 AND GOODTIMEPARENT</SetDirectory>
+
+    <!-- Set the costed application directory after the native picker validates the parent. -->
+    <CustomAction Id="GoodtimeAppendFolder" Directory="INSTALLDIR"
+                  Value="[GOODTIMEINSTALLROOT]Goodtime-L\" />
+    <CustomAction Id="GoodtimeUseFolder" Directory="INSTALLDIR"
+                  Value="[GOODTIMEINSTALLROOT]" />
+
+    <!-- The W8 candidate could recursively remove this directory during a major upgrade. -->
+    <Property Id="GOODTIMELEGACYUSER" Secure="yes">
+      <RegistrySearch Id="LegacyUserInstallLocation" Root="HKCU" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{3CF671B3-7BC9-3983-A573-EDE38AC2A24E}"
+                      Name="InstallLocation" />
+    </Property>
+    <Property Id="GOODTIMELEGACYMACHINE" Secure="yes">
+      <RegistrySearch Id="LegacyMachineInstallLocation" Root="HKLM" Win64="yes" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{3CF671B3-7BC9-3983-A573-EDE38AC2A24E}"
+                      Name="InstallLocation" />
+    </Property>
+    <CustomAction Id="GoodtimeSetDataDirectory" Property="GOODTIMEDATADIRECTORY" Value="[LocalAppDataFolder]Goodtime-L\" />
+    <CustomAction Id="GoodtimeProtectLegacyData" Error="@LegacyError@" />
+
+    <InstallUISequence>
+      <Custom Action="GoodtimeSelectMachinePath" After="AppSearch">NOT GOODTIMEPREVIOUSDIR AND GOODTIMEPREVIOUSMACHINE</Custom>
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="GoodtimeCloseRunning" Before="InstallValidate">
+        NOT UPGRADINGPRODUCTCODE AND NOT (REMOVE = "ALL")
+      </Custom>
+      <Custom Action="GoodtimeSelectMachinePath" After="AppSearch">NOT GOODTIMEPREVIOUSDIR AND GOODTIMEPREVIOUSMACHINE</Custom>
+      <Custom Action="GoodtimeOwnedDesktop" Before="RemoveFiles">GOODTIMEDESKTOPCREATED = "1"</Custom>
+      <Custom Action="GoodtimeSetDataDirectory" Before="GoodtimeProtectLegacyData">JP_UPGRADABLE_FOUND</Custom>
+      <Custom Action="GoodtimeProtectLegacyData" Before="RemoveExistingProducts"><![CDATA[NOT Installed AND JP_UPGRADABLE_FOUND AND (GOODTIMELEGACYUSER ~= GOODTIMEDATADIRECTORY OR GOODTIMELEGACYMACHINE ~= GOODTIMEDATADIRECTORY)]]></Custom>
+      <Custom Action="GoodtimeUseFolder" Before="GoodtimeAppendFolder"><![CDATA[NOT Installed AND UILevel < 5 AND GOODTIMEPARENT AND GOODTIMEINSTALLROOT ~>> "\Goodtime-L\"]]></Custom>
+      <Custom Action="GoodtimeAppendFolder" Before="JpSetARPINSTALLLOCATION"><![CDATA[NOT Installed AND UILevel < 5 AND GOODTIMEPARENT AND NOT (GOODTIMEINSTALLROOT ~>> "\Goodtime-L\")]]></Custom>
+    </InstallExecuteSequence>
+
+    <UI Id="JpUI">
+      <UIRef Id="WixUI_InstallDir" />
+      <Dialog Id="GoodtimeFolderDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="18"
+                 Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}@Title@" />
+        <Control Id="Description" Type="Text" X="15" Y="27" Width="340" Height="30"
+                 NoPrefix="yes" Text="@Description@" />
+        <Control Id="PathLabel" Type="Text" X="15" Y="90" Width="340" Height="15"
+                 NoPrefix="yes" Text="@PathLabel@" />
+        <Control Id="ParentPath" Type="PathEdit" X="15" Y="110" Width="280" Height="18"
+                 Property="GOODTIMEINSTALLROOT" />
+        <Control Id="Browse" Type="PushButton" X="305" Y="110" Width="50" Height="18"
+                 Text="!(loc.InstallDirDlgChange)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)" />
+      </Dialog>
+
+      <Publish Dialog="BrowseDlg" Control="NewFolder" Event="DoAction" Value="GoodtimeAppendBrowseFolder" Order="2"><![CDATA[NOT (GOODTIMEINSTALLROOT ~>> "\Goodtime-L\")]]></Publish>
+      <Publish Dialog="BrowseDlg" Control="NewFolder" Event="EndDialog" Value="Return" Order="3">1</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="GoodtimeMakeDesktopShortcut" Order="100">NOT Installed AND GOODTIMEDESKTOPSHORTCUT = "1"</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="GoodtimeLaunch" Order="101">NOT Installed AND WIXUI_EXITDIALOGOPTIONALCHECKBOX = "1"</Publish>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="GoodtimeFolderDlg" Order="6">NOT Installed</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg">1</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Cancel" Event="SpawnDialog" Value="CancelDlg">1</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Browse" Property="_BrowseProperty" Value="GOODTIMEINSTALLROOT" Order="1">1</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Browse" Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Next" Event="SetTargetPath" Value="GOODTIMEINSTALLROOT" Order="1">1</Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Next" Event="DoAction" Value="GoodtimeUseFolder" Order="2"><![CDATA[GOODTIMEINSTALLROOT ~>> "\Goodtime-L\"]]></Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Next" Event="DoAction" Value="GoodtimeAppendFolder" Order="3"><![CDATA[NOT (GOODTIMEINSTALLROOT ~>> "\Goodtime-L\")]]></Publish>
+      <Publish Dialog="GoodtimeFolderDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="4">1</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="GoodtimeFolderDlg" Order="6">NOT Installed</Publish>
+    </UI>
+  </Fragment>
+</Wix>

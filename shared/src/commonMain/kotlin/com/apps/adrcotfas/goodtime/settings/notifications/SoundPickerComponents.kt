@@ -49,10 +49,12 @@ import compose.icons.evaicons.fill.Music
 import compose.icons.evaicons.outline.Bell
 import compose.icons.evaicons.outline.BellOff
 import compose.icons.evaicons.outline.CheckmarkCircle2
+import compose.icons.evaicons.outline.Plus
 import compose.icons.evaicons.outline.Trash
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.main_cancel
 import goodtime_productivity.shared.generated.resources.main_ok
+import goodtime_productivity.shared.generated.resources.settings_add_custom_sound
 import goodtime_productivity.shared.generated.resources.settings_delete_sound
 import goodtime_productivity.shared.generated.resources.settings_remove
 import org.jetbrains.compose.resources.stringResource
@@ -213,5 +215,32 @@ fun SoundPickerButtonsRow(
                 onDismiss()
             },
         ) { Text(stringResource(Res.string.main_ok)) }
+    }
+}
+
+@Composable
+fun AddCustomSoundButton(
+    modifier: Modifier = Modifier,
+    onAddUserSound: () -> Unit,
+) {
+    Row(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .clickable { onAddUserSound() }
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = EvaIcons.Outline.Plus,
+            contentDescription = null,
+            modifier = Modifier.padding(end = 16.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = stringResource(Res.string.settings_add_custom_sound),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

@@ -23,6 +23,10 @@ import com.apps.adrcotfas.goodtime.common.UrlOpener
 class AcknowledgementsViewModel(
     private val urlOpener: UrlOpener,
 ) : ViewModel() {
+    fun openGoodtimeProject() {
+        urlOpener.openUrl("https://github.com/adrcotfas/goodtime")
+    }
+
     fun openPomodoroTechnique() {
         urlOpener.openUrl("https://en.wikipedia.org/wiki/Pomodoro_Technique")
     }

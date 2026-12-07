@@ -23,6 +23,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
@@ -35,7 +36,6 @@ import kotlinx.datetime.until
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @Composable
@@ -57,6 +57,18 @@ fun Duration.formatOverview(): String {
 }
 
 object Time {
+    fun workdayStart(date: LocalDate, secondOfDay: Int, zone: TimeZone): Long =
+        date.atTime(LocalTime.fromSecondOfDay(secondOfDay)).toInstant(zone).toEpochMilliseconds()
+
+    fun workdayDate(timestamp: Long, secondOfDay: Int, zone: TimeZone): LocalDate {
+        val date = Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(zone).date
+        return if (timestamp < workdayStart(date, secondOfDay, zone)) {
+            date.minus(1, DateTimeUnit.DAY)
+        } else {
+            date
+        }
+    }
+
     /** The day [now] belongs to: before the workday start it's still the previous day. */
     private fun adjustedDate(
         now: LocalDateTime,
@@ -72,8 +84,7 @@ object Time {
         now: LocalDateTime = currentDateTime(),
     ): Long {
         val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = adjustedDate(now, secondOfDay).atStartOfDayIn(timeZone)
-        return startOfDay.toEpochMilliseconds() + secondOfDay.seconds.inWholeMilliseconds
+        return workdayStart(adjustedDate(now, secondOfDay), secondOfDay, timeZone)
     }
 
     fun startOfThisWeekAdjusted(
@@ -87,7 +98,7 @@ object Time {
             date = date.minus(1, DateTimeUnit.DAY)
         }
 
-        val startOfWeekInstant = date.atStartOfDayIn(timeZone).plus(secondOfDay.seconds)
+        val startOfWeekInstant = Instant.fromEpochMilliseconds(workdayStart(date, secondOfDay, timeZone))
         return startOfWeekInstant.toLocalDateTime(timeZone)
     }
 
@@ -97,8 +108,8 @@ object Time {
     ): LocalDateTime {
         val adjusted = adjustedDate(now, secondOfDay)
         val date = LocalDate(adjusted.year, adjusted.month, 1)
-        val startOfMonthInstant = date.atStartOfDayIn(TimeZone.currentSystemDefault()).plus(secondOfDay.seconds)
-        return startOfMonthInstant.toLocalDateTime(TimeZone.currentSystemDefault())
+        val zone = TimeZone.currentSystemDefault()
+        return Instant.fromEpochMilliseconds(workdayStart(date, secondOfDay, zone)).toLocalDateTime(zone)
     }
 
     fun currentDateTime(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())

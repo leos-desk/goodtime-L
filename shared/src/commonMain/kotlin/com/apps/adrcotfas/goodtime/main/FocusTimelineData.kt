@@ -18,10 +18,12 @@
 package com.apps.adrcotfas.goodtime.main
 
 import com.apps.adrcotfas.goodtime.common.Time
-import com.apps.adrcotfas.goodtime.common.plus
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 internal data class FocusTimelineDay(val start: Long, val end: Long) {
@@ -29,10 +31,11 @@ internal data class FocusTimelineDay(val start: Long, val end: Long) {
 }
 
 internal fun focusTimelineDay(workdayStart: Int): FocusTimelineDay {
-    val now = Time.currentDateTime()
+    val zone = TimeZone.currentSystemDefault()
+    val date = Time.workdayDate(Clock.System.now().toEpochMilliseconds(), workdayStart, zone)
     return FocusTimelineDay(
-        start = Time.startOfTodayAdjusted(workdayStart, now),
-        end = Time.startOfTodayAdjusted(workdayStart, now.plus(DatePeriod(days = 1))),
+        start = Time.workdayStart(date, workdayStart, zone),
+        end = Time.workdayStart(date.plus(DatePeriod(days = 1)), workdayStart, zone),
     )
 }
 
@@ -80,8 +83,7 @@ internal fun buildFocusTimeline(
             val focusMillis = session.duration.minutes.inWholeMilliseconds
             val end = session.timestamp
             val timing = session.timing?.takeIf { it.start < end }
-            val start = timing?.start
-                ?: (end - focusMillis - session.interruptions.coerceAtLeast(0).minutes.inWholeMilliseconds)
+            val start = session.startTimestamp
             if (start >= day.end || end <= day.start) continue
 
             val colorIndex = colors[session.label] ?: Label.DEFAULT_LABEL_COLOR_INDEX

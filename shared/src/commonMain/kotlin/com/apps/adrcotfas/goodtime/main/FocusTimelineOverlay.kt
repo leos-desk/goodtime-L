@@ -366,9 +366,16 @@ private fun FocusTimelineMetric(label: String, duration: String) {
     }
 }
 
-private fun DrawScope.drawOutlinedTimelinePart(x: Float, startY: Float, endY: Float, width: Float, color: Color) {
+fun DrawScope.drawOutlinedTimelinePart(
+    x: Float,
+    startY: Float,
+    endY: Float,
+    width: Float,
+    color: Color,
+    borderWidth: Float = 1f,
+) {
     val length = endY - startY
-    val border = minOf(1f, length / 2)
+    val border = minOf(borderWidth, length / 2)
     drawRect(
         color = color,
         topLeft = Offset(x - (width - border) / 2, startY + border / 2),

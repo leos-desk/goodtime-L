@@ -21,7 +21,11 @@ import co.touchlab.kermit.Logger
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -31,9 +35,29 @@ class FinishedSessionsHandler(
     private val settingsRepo: SettingsRepository,
     private val log: Logger,
 ) {
+    private val writes = Mutex()
+
+    private fun launchWrite(write: suspend () -> Unit) {
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            writes.withLock { write() }
+        }
+    }
+
+    fun extendSession(session: Session, idleMillis: Long, extraMinutes: Long) {
+        launchWrite {
+            try {
+                repo.extendFinishedSession(session.id, session.timestamp, session.timestamp + idleMillis, extraMinutes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.e { "Error extending finished session: $e" }
+            }
+        }
+    }
+
     fun updateLastFinishedSessionNotes(notes: String) {
         log.v { "Updating the notes" }
-        coroutineScope.launch {
+        launchWrite {
             try {
                 val lastSessionId = settingsRepo.settings.first().lastInsertedSessionId
                 log.v { "lastSessionId: $lastSessionId" }
@@ -54,7 +78,7 @@ class FinishedSessionsHandler(
 
     fun updateSession(newSession: Session) {
         log.v { "Updating a finished session" }
-        coroutineScope.launch {
+        launchWrite {
             try {
                 val lastSessionId = settingsRepo.settings.first().lastInsertedSessionId
                 log.v { "lastSessionId: $lastSessionId" }
@@ -69,7 +93,7 @@ class FinishedSessionsHandler(
 
     fun saveSession(session: Session) {
         log.i { "Saving session to stats: $session" }
-        coroutineScope.launch {
+        launchWrite {
             val id = repo.insertSession(session)
             log.v { "Inserted session with id: $id" }
             settingsRepo.update { it.copy(lastInsertedSessionId = id) }
@@ -78,7 +102,7 @@ class FinishedSessionsHandler(
 
     fun resetLastInsertedSessionId() {
         log.v { "Resetting last inserted session id" }
-        coroutineScope.launch {
+        launchWrite {
             settingsRepo.update { it.copy(lastInsertedSessionId = Long.MAX_VALUE) }
         }
     }

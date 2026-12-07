@@ -56,7 +56,7 @@ import com.apps.adrcotfas.goodtime.ui.toSecondOfDay
 import compose.icons.EvaIcons
 import compose.icons.evaicons.Outline
 import compose.icons.evaicons.outline.Bell
-import compose.icons.evaicons.outline.ColorPalette
+import com.apps.adrcotfas.goodtime.main.NavigationIcons
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.ic_status_goodtime
 import goodtime_productivity.shared.generated.resources.settings_auto_start_break_desc
@@ -98,6 +98,8 @@ fun SettingsScreen(
     onNavigateToNotifications: () -> Unit,
     onNavigateToDefaultLabel: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
+    deviceSyncTitle: String? = null,
+    onNavigateToDeviceSync: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settings = uiState.settings
@@ -124,6 +126,11 @@ fun SettingsScreen(
                 .verticalScroll(listState)
                 .animateContentSize(),
         ) {
+            if (deviceSyncTitle != null && onNavigateToDeviceSync != null) {
+                BetterListItem(title = deviceSyncTitle, onClick = onNavigateToDeviceSync)
+                SubtleHorizontalDivider()
+            }
+
             AnimatedVisibility(
                 areNotificationsEnabled,
             ) {
@@ -203,7 +210,7 @@ fun SettingsScreen(
                 icon = {
                     Icon(
                         modifier = Modifier.padding(vertical = 12.dp),
-                        imageVector = EvaIcons.Outline.ColorPalette,
+                        imageVector = NavigationIcons.appearance,
                         contentDescription = stringResource(Res.string.settings_user_interface),
                     )
                 },

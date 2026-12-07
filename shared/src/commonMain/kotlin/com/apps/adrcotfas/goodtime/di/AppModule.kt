@@ -30,6 +30,7 @@ import com.apps.adrcotfas.goodtime.bl.createTimeProvider
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepositoryImpl
 import com.apps.adrcotfas.goodtime.data.local.ProductivityDatabase
+import com.apps.adrcotfas.goodtime.data.settings.AppSettings
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepositoryImpl
 import com.apps.adrcotfas.goodtime.settings.reminders.ReminderManager
@@ -61,7 +62,7 @@ val coroutineScopeModule =
 
 expect val platformModule: Module
 
-fun coreModule(isDebug: Boolean) = module {
+fun coreModule(isDebug: Boolean, defaultSettings: AppSettings = AppSettings()) = module {
     val baseLogger =
         Logger(
             config =
@@ -77,6 +78,7 @@ fun coreModule(isDebug: Boolean) = module {
         SettingsRepositoryImpl(
             get<DataStore<Preferences>>(named(SETTINGS_NAME)),
             getWith("SettingsRepository"),
+            defaultSettings,
         )
     }
     single<LocalDataRepository> {

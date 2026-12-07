@@ -41,6 +41,7 @@ android {
     productFlavors {
         create("google") { dimension = "distribution" }
         create("fdroid") { dimension = "distribution" }
+        create("lan") { dimension = "distribution" }
     }
 
     // A managed emulator so `generateBaselineProfile` can run without a physical device.

@@ -67,6 +67,7 @@ fun GoodtimeApp(
     platformContext: PlatformContext,
     mainViewModel: MainViewModel,
     onUpdateClicked: (() -> Unit)? = null,
+    deviceSync: DeviceSyncEntry? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val timerForegroundMonitor: TimerForegroundMonitor = koinInject()
@@ -191,6 +192,7 @@ fun GoodtimeApp(
                     onSurfaceClick = onSurfaceClick,
                     hideBottomBar = { hideBottomBar.value },
                     onUpdateClicked = onUpdateClicked,
+                    deviceSync = deviceSync,
                 )
             }
         }

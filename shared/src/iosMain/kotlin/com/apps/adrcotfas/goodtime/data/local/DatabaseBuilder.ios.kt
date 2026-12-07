@@ -26,10 +26,8 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-fun getDatabaseBuilder(): RoomDatabase.Builder<ProductivityDatabase> {
-    val dbFilePath = documentDirectory() + "/$DATABASE_NAME"
-    return Room.databaseBuilder<ProductivityDatabase>(name = dbFilePath)
-}
+fun getDatabaseBuilder(path: String = documentDirectory() + "/$DATABASE_NAME"): RoomDatabase.Builder<ProductivityDatabase> =
+    Room.databaseBuilder<ProductivityDatabase>(name = path)
 
 actual fun getDatabaseDriver(): SQLiteDriver = NativeSQLiteDriver()
 

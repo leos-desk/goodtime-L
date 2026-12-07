@@ -68,20 +68,26 @@ class TimerStatePersistenceListener(
             return
         }
 
+        val state = snapshot(runtimeState)
+        coroutineScope.launch { save(state) }
+    }
+
+    suspend fun persistBeforeExit(runtimeState: TimerRuntimeState) {
+        if (!runtimeState.state.isReset) save(snapshot(runtimeState))
+    }
+
+    private fun snapshot(runtimeState: TimerRuntimeState): PersistedTimerState {
         val now = timeProvider.now()
-        val elapsedRealtime = timeProvider.elapsedRealtime()
+        return PersistedTimerState.from(
+            runtime = runtimeState,
+            savedAtWallClock = now,
+            endTimeWallClock = now - timeProvider.elapsedRealtime() + runtimeState.endTime,
+        )
+    }
 
-        val state =
-            PersistedTimerState.from(
-                runtime = runtimeState,
-                savedAtWallClock = now,
-                endTimeWallClock = now - elapsedRealtime + runtimeState.endTime,
-            )
-
-        coroutineScope.launch {
-            settingsRepo.update { it.copy(persistedTimerState = state) }
-            log.v { "Timer state persisted: $state" }
-        }
+    private suspend fun save(state: PersistedTimerState) {
+        settingsRepo.update { it.copy(persistedTimerState = state) }
+        log.v { "Timer state persisted: $state" }
     }
 
     private fun clearPersistedTimerState() {

@@ -1,12 +1,12 @@
 # Goodtime-L
 
-Goodtime-L 是基于 [Goodtime](https://github.com/adrcotfas/goodtime) 的非官方 Android 定制版。名字取自 Goodtime Line，L 代表番茄钟页面上的专注时间线。
+Goodtime-L 是基于 Goodtime 开发的非官方专注计时应用，支持 Android 和 Windows。名字取自 Goodtime Line，L 代表番茄钟页面上的专注时间线。[上游 Goodtime](https://github.com/adrcotfas/goodtime)
 
-## 下载 Goodtime-L（Android）
+## 下载 Goodtime-L 3.3.22
 
-[下载 APK](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.0-l-preview.3/goodtime-l-3.3.0-preview.3-android.apk) · [查看预发布说明](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.0-l-preview.3)
+[Windows x64 MSI](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22.msi) · [Android LAN APK](https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22-Android-LAN.apk) · [发行说明](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.22)
 
-当前预发布为 `v3.3.0-l-preview.3`，安装后显示为 Goodtime-L。APK 支持 Android 8.0（API 26）及以上，使用调试签名，可以与原版并存。
+Android APK 支持 Android 8.0（API 26）及以上，可与原版 Goodtime 共存。Android 9 及以上使用新的 Goodtime-L 正式证书，Android 8.x 使用同一 APK 中的历史签名兼容旧版安装。Android 和 Windows 可以在同一局域网配对并同步已保存的记录、标签和方案。
 
 ## 为什么做 Goodtime-L
 

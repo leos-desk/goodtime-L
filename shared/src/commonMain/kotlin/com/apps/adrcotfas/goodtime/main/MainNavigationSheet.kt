@@ -27,8 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,20 +40,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.apps.adrcotfas.goodtime.common.getVersionName
+import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
 import com.apps.adrcotfas.goodtime.settings.ActionSection
 import com.apps.adrcotfas.goodtime.ui.IconTextButton
 import com.apps.adrcotfas.goodtime.ui.SubtleHorizontalDivider
 import compose.icons.EvaIcons
 import compose.icons.evaicons.Outline
-import compose.icons.evaicons.outline.Info
-import compose.icons.evaicons.outline.PieChart
-import compose.icons.evaicons.outline.Settings
-import compose.icons.evaicons.outline.Sync
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.about_and_feedback_title
 import goodtime_productivity.shared.generated.resources.backup_and_restore_title
 import goodtime_productivity.shared.generated.resources.labels_title
 import goodtime_productivity.shared.generated.resources.product_name_long
+import goodtime_productivity.shared.generated.resources.product_name_menu
 import goodtime_productivity.shared.generated.resources.settings_title
 import goodtime_productivity.shared.generated.resources.stats_title
 import org.jetbrains.compose.resources.stringResource
@@ -129,6 +125,7 @@ fun MainNavigationSheetContent(
     navigateToAbout: () -> Unit,
     navigateToPro: () -> Unit,
 ) {
+    val productName = if (getPlatformConfiguration().isAndroid) Res.string.product_name_menu else Res.string.product_name_long
     Column(
         modifier =
         Modifier
@@ -145,7 +142,7 @@ fun MainNavigationSheetContent(
         ) {
             ProductIcon(modifier = Modifier.size(32.dp))
             Text(
-                text = stringResource(Res.string.product_name_long),
+                text = stringResource(productName),
                 style =
                 MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
@@ -162,7 +159,7 @@ fun MainNavigationSheetContent(
             title = stringResource(Res.string.labels_title),
             icon = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Label,
+                    imageVector = NavigationIcons.labels,
                     contentDescription = stringResource(Res.string.labels_title),
                 )
             },
@@ -173,7 +170,7 @@ fun MainNavigationSheetContent(
             title = stringResource(Res.string.stats_title),
             icon = {
                 Icon(
-                    imageVector = EvaIcons.Outline.PieChart,
+                    imageVector = NavigationIcons.statistics,
                     contentDescription = stringResource(Res.string.stats_title),
                 )
             },
@@ -183,7 +180,7 @@ fun MainNavigationSheetContent(
             title = stringResource(Res.string.backup_and_restore_title),
             icon = {
                 Icon(
-                    imageVector = EvaIcons.Outline.Sync,
+                    imageVector = NavigationIcons.backup,
                     contentDescription = stringResource(Res.string.backup_and_restore_title),
                 )
             },
@@ -205,7 +202,7 @@ fun MainNavigationSheetContent(
             title = stringResource(Res.string.settings_title),
             icon = {
                 Icon(
-                    imageVector = EvaIcons.Outline.Settings,
+                    imageVector = NavigationIcons.settings,
                     contentDescription = stringResource(Res.string.settings_title),
                 )
             },
@@ -216,7 +213,7 @@ fun MainNavigationSheetContent(
             subtitle = "v${getVersionName()}",
             icon = {
                 Icon(
-                    imageVector = EvaIcons.Outline.Info,
+                    imageVector = NavigationIcons.about,
                     contentDescription = stringResource(Res.string.about_and_feedback_title),
                 )
             },

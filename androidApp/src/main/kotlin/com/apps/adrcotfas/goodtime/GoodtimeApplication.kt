@@ -58,6 +58,7 @@ import org.acra.ktx.initAcra
 import org.koin.android.ext.android.get
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.component.KoinComponent
+import com.apps.adrcotfas.goodtime.sync.androidLanModule
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
@@ -130,6 +131,7 @@ class GoodtimeApplication :
                 viewModelModule,
                 mainModule,
             )
+            if (BuildConfig.HAS_LAN_SYNC) modules(androidLanModule)
             workManagerFactory()
         }
 

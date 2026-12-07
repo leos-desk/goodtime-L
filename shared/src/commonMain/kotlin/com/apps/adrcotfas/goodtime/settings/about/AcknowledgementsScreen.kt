@@ -28,10 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
 import com.apps.adrcotfas.goodtime.ui.BetterListItem
 import com.apps.adrcotfas.goodtime.ui.TopBar
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.about_acknowledgements
+import goodtime_productivity.shared.generated.resources.about_upstream_goodtime
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -57,6 +59,12 @@ fun AcknowledgementsScreen(onNavigateBack: () -> Boolean) {
                 .verticalScroll(listState)
                 .background(MaterialTheme.colorScheme.background),
         ) {
+            if (getPlatformConfiguration().isAndroid) {
+                BetterListItem(
+                    title = stringResource(Res.string.about_upstream_goodtime),
+                    onClick = viewModel::openGoodtimeProject,
+                )
+            }
             BetterListItem(
                 title = "Pomodoro Technique",
                 onClick = {

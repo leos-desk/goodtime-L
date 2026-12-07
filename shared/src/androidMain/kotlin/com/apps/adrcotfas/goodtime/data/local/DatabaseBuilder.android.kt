@@ -23,13 +23,12 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.AndroidSQLiteDriver
 
-fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<ProductivityDatabase> {
+fun getDatabaseBuilder(context: Context, path: String = context.getDatabasePath(DATABASE_NAME).absolutePath): RoomDatabase.Builder<ProductivityDatabase> {
     val appContext = context.applicationContext
-    val dbFile = appContext.getDatabasePath(DATABASE_NAME)
     return Room
         .databaseBuilder<ProductivityDatabase>(
             context = appContext,
-            name = dbFile.absolutePath,
+            name = path,
         ).setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
 }
 

@@ -46,6 +46,9 @@ data object StatsDest
 data object SettingsDest
 
 @Serializable
+data object DeviceSyncDest
+
+@Serializable
 data object UserInterfaceDest
 
 @Serializable

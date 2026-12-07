@@ -32,7 +32,7 @@
     <string name="backup_no_backups_found">No backups found</string>
     <string name="backup_auto_backup">自动备份</string>
     <string name="backup_local_storage">Local Storage</string>
-    <string name="backup_last_backup">Last backup</string>
+    <string name="backup_last_backup">上次备份</string>
     <string name="backup_icloud_unavailable">iCloud Drive is unavailable. Sign in to iCloud and enable iCloud Drive, then try again.</string>
     <string name="backup_icloud_full">iCloud storage is full. Free up space in iCloud Drive, then try again.</string>
     <string name="backup_icloud_unknown_error">Could not enable iCloud auto backup. Please try again.</string>

@@ -61,6 +61,7 @@ android {
     productFlavors {
         create("google") { dimension = "distribution" }
         create("fdroid") { dimension = "distribution" }
+        create("lan") { dimension = "distribution" }
     }
 
     // Managed emulator so the suite can run headless in CI without a physical device.

@@ -56,6 +56,10 @@ import org.koin.dsl.module
 actual val platformModule: Module =
     module {
         single<RoomDatabase.Builder<ProductivityDatabase>> { getDatabaseBuilder(get<Context>()) }
+        single {
+            val context = get<Context>()
+            BackupDatabaseBuilder { path -> getDatabaseBuilder(context, path) }
+        }
         single<FileSystem> { FileSystem.SYSTEM }
         single<String>(named(DB_PATH_KEY)) { getDbPath { get<Context>().getDatabasePath(DATABASE_NAME).absolutePath } }
         single<String>(named(CACHE_DIR_PATH_KEY)) { getTmpPath { get<Context>().cacheDir.absolutePath } }

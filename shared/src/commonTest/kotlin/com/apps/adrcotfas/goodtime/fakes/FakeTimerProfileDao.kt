@@ -52,6 +52,8 @@ class FakeTimerProfileDao : TimerProfileDao {
         // do nothing here
     }
 
+    override suspend fun useDefaultForLabelsBoundTo(name: String) = Unit
+
     override suspend fun deleteByName(name: String) {
         val currentList = timerProfiles.value.toMutableList()
         currentList.removeAll { it.name == name }

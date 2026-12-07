@@ -19,16 +19,15 @@ package com.apps.adrcotfas.goodtime.data.local
 
 import androidx.paging.PagingSource
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.RoomRawQuery
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SessionDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insert(session: LocalSession): Long
 
     // TODO: should use Upsert here
@@ -88,6 +87,12 @@ interface SessionDao {
         labels: List<String>,
         considerBreaks: Boolean,
     )
+
+    @Query(
+        """UPDATE localSession SET timestamp = :end, duration = duration + :extraMinutes
+           WHERE id = :id AND timestamp = :expectedTimestamp""",
+    )
+    suspend fun extendFinishedSession(id: Long, expectedTimestamp: Long, end: Long, extraMinutes: Long)
 
     @Query("SELECT * FROM localSession ORDER BY timestamp DESC")
     fun selectAll(): Flow<List<LocalSession>>

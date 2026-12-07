@@ -36,6 +36,7 @@ import com.apps.adrcotfas.goodtime.data.model.Label.Companion.DEFAULT_LABEL_NAME
         ),
     ],
     indices = [
+        Index(value = ["syncId"], unique = true),
         Index(value = ["labelName", "isArchived"]),
         Index(value = ["isArchived"]),
         Index(value = ["labelName"]),
@@ -58,4 +59,5 @@ data class LocalSession(
     @ColumnInfo(defaultValue = "0")
     val isArchived: Boolean,
     val timingJson: String? = null,
+    val syncId: String? = null,
 )

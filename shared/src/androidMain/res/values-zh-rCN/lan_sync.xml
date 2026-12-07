@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="lan_local_address">本机局域网地址：%1$s</string>
+    <string name="lan_title">设备同步</string>
+    <string name="lan_back">返回</string>
+    <string name="lan_paired">已配对设备</string>
+    <string name="lan_no_peers">暂无已配对设备</string>
+    <string name="lan_online">已连接</string>
+    <string name="lan_offline">离线</string>
+    <string name="lan_connecting">正在连接…</string>
+    <string name="lan_syncing">同步中…</string>
+    <string name="lan_last_sync">上次同步 %1$s</string>
+    <string name="lan_sync_now">立即同步</string>
+    <string name="lan_reconnect">重新连接</string>
+    <string name="lan_disconnect">断开连接</string>
+    <string name="lan_remove">解除配对</string>
+    <string name="lan_remove_confirm">解除与 %1$s 的配对？两台设备均保留已有记录。</string>
+    <string name="lan_cancel">取消</string>
+    <string name="lan_permission">允许局域网访问</string>
+    <string name="lan_permission_explanation">允许访问局域网，才能查找附近的 Goodtime-L 设备并同步。</string>
+    <string name="lan_discovery_title">附近设备</string>
+    <string name="lan_pair_instructions">将两台设备接入同一局域网，并在另一台设备打开设备同步。</string>
+    <string name="lan_pair">配对</string>
+    <string name="lan_manual">手动输入 IP 地址</string>
+    <string name="lan_refresh">重新查找</string>
+    <string name="lan_auto_sync">自动同步</string>
+    <string name="lan_auto_reconnect">自动重连</string>
+    <string name="lan_allow_discovery">允许局域网发现</string>
+    <string name="lan_ip_address">局域网 IP 地址</string>
+    <string name="lan_compare_code">确认配对</string>
+    <string name="lan_codes_match">两台设备上的配对码一致</string>
+    <string name="lan_confirm">确认配对</string>
+    <string name="lan_waiting_peer">等待另一台设备确认</string>
+    <string name="lan_busy">另一台设备繁忙。请稍后重试。</string>
+    <string name="lan_rejected">配对或连接已取消。</string>
+    <string name="lan_expired">配对码已过期。请重新查找并配对。</string>
+    <string name="lan_identity_changed">无法验证设备身份。</string>
+    <string name="lan_failed">同步失败，已有记录仍可使用。</string>
+    <string name="lan_discovery_failed">无法进行局域网发现。可以手动输入局域网 IP 地址。</string>
+    <string name="lan_unreachable">无法连接。请检查 Wi-Fi 和另一台设备。</string>
+    <string name="lan_trust_revoked">另一台设备已解除配对。</string>
+    <string name="lan_incompatible_version">设备的局域网同步版本不兼容，请更新两端应用。</string>
+</resources>

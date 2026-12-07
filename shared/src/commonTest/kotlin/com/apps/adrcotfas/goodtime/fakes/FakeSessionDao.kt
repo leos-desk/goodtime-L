@@ -94,6 +94,16 @@ class FakeSessionDao : SessionDao {
             }
     }
 
+    override suspend fun extendFinishedSession(id: Long, expectedTimestamp: Long, end: Long, extraMinutes: Long) {
+        sessions.value = sessions.value.map {
+            if (it.id == id && it.timestamp == expectedTimestamp) {
+                it.copy(timestamp = end, duration = it.duration + extraMinutes)
+            } else {
+                it
+            }
+        }
+    }
+
     override fun selectAll(): Flow<List<LocalSession>> = sessions
 
     override fun selectAfter(timestamp: Long): Flow<List<LocalSession>> = sessions.map { sessions ->

@@ -23,6 +23,9 @@
     <string name="about_acknowledgements">Acknowledgements</string>
     <string name="about_app_intro">程式介紹</string>
     <string name="about_feedback">意見反饋</string>
+    <string name="about_email_feedback">電子郵件回饋</string>
+    <string name="about_upstream_goodtime">Goodtime（原版專案）</string>
     <string name="about_rate_this_app">給我們評分</string>
+    <string name="about_releases">版本與下載</string>
     <string name="about_translate_this_app">Translate this app</string>
 </resources>

@@ -72,6 +72,9 @@ object FinishedSessionFactory {
         ) to durationToSaveMinutes
     }
 
+    fun creditedIdleMinutes(runtime: TimerRuntimeState, idleMillis: Long): Long =
+        durationMinutes(runtime.copy(endTime = runtime.endTime + idleMillis)) - durationMinutes(runtime)
+
     /**
      * Whole-minute duration credited for [runtime], matching what [create] saves.
      * Used to recompute completedMinutes when a finished session is restored after

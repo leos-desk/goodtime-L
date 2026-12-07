@@ -39,6 +39,18 @@ interface TimerProfileDao {
         setDefaultLabelProfileName(timerProfile.name)
     }
 
+    @Query(
+        "UPDATE localLabel SET useDefaultTimeProfile = 1 " +
+            "WHERE timerProfileName = :name AND name <> '${Label.DEFAULT_LABEL_NAME}'",
+    )
+    suspend fun useDefaultForLabelsBoundTo(name: String)
+
+    @Transaction
+    suspend fun deleteAndUseDefault(name: String) {
+        useDefaultForLabelsBoundTo(name)
+        deleteByName(name)
+    }
+
     @Query("DELETE FROM localTimerProfile WHERE name = :name")
     suspend fun deleteByName(name: String)
 

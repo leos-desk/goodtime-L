@@ -31,13 +31,15 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 
 data class StatisticsHistoryUiState(
     val isLoading: Boolean = true,
@@ -64,6 +66,7 @@ class StatisticsHistoryViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(StatisticsHistoryUiState())
     val uiState = _uiState.asStateFlow()
+    private val clock = MutableStateFlow(StatisticsClock(Clock.System.now().toEpochMilliseconds(), TimeZone.currentSystemDefault()))
 
     init {
         loadData()
@@ -105,7 +108,7 @@ class StatisticsHistoryViewModel(
                     localDataRepo
                         .selectSessionsByLabels(
                             it.selectedLabels.map { label -> label.name },
-                        ).map { sessions ->
+                        ).combine(clock) { sessions, current ->
                             withContext(defaultDispatcher) {
                                 computeHistoryChartData(
                                     sessions = sessions,
@@ -115,6 +118,8 @@ class StatisticsHistoryViewModel(
                                     firstDayOfWeek = it.firstDayOfWeek,
                                     workDayStart = it.workdayStart,
                                     aggregate = it.isLineChart,
+                                    now = current.now,
+                                    zone = current.zone,
                                 )
                             }
                         }
@@ -122,6 +127,10 @@ class StatisticsHistoryViewModel(
                     _uiState.update { it.copy(data = data, isLoading = false) }
                 }
         }
+    }
+
+    internal fun refreshCalendar(current: StatisticsClock) {
+        clock.value = current
     }
 
     fun setType(type: HistoryIntervalType) {

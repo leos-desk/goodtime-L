@@ -118,7 +118,8 @@ internal class LocalDataRepositoryImpl(
             } else {
                 session.copy(isArchived = label.isArchived)
             }
-        return sessionDao.insert(toInsert.toLocal())
+        val insertedId = sessionDao.insert(toInsert.toLocal())
+        return if (insertedId == -1L) toInsert.id else insertedId
     }
 
     override suspend fun updateSession(
@@ -136,6 +137,10 @@ internal class LocalDataRepositoryImpl(
             newTimingJson = localSession.timingJson,
             id = id,
         )
+    }
+
+    override suspend fun extendFinishedSession(id: Long, expectedTimestamp: Long, end: Long, extraMinutes: Long) {
+        sessionDao.extendFinishedSession(id, expectedTimestamp, end, extraMinutes)
     }
 
     override suspend fun updateSessionsLabel(
@@ -315,7 +320,7 @@ internal class LocalDataRepositoryImpl(
     }
 
     override suspend fun deleteTimerProfile(name: String) {
-        timerProfileDao.deleteByName(name)
+        timerProfileDao.deleteAndUseDefault(name)
     }
 
     override suspend fun selectTimerProfile(name: String): Flow<TimerProfile?> = daos

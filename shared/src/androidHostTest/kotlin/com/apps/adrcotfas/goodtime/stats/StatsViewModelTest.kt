@@ -37,12 +37,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 class StatsViewModelTest {
     private lateinit var fakeSessionDao: FakeSessionDao
@@ -184,30 +186,55 @@ class StatsViewModelTest {
 
     @Test
     fun `Select all with breaks hidden leaves the hidden breaks alone`() = runTest {
-        retryTest {
-            fakeSessionDao.insert(Session.default().copy(id = 10, label = "A", isWork = false).toLocal())
-            fakeSessionDao.insert(Session.default().copy(id = 11, label = "B", isWork = false).toLocal())
-            val visible = viewModel.pagedSessions.asSnapshot()
-            assertTrue { visible.none { !it.isWork } }
+        fakeSessionDao.insert(Session.default().copy(id = 10, label = "A", isWork = false).toLocal())
+        fakeSessionDao.insert(Session.default().copy(id = 11, label = "B", isWork = false).toLocal())
+        val visible = viewModel.pagedSessions.asSnapshot()
+        assertEquals((1L..9L).toList(), visible.map { it.id }.sorted())
 
-            viewModel.selectAllSessions(visible.size)
-            viewModel.toggleSessionIsSelected(1)
-            viewModel.setSelectedLabelToBulkEdit("C")
-            viewModel.bulkEditLabel()
-            advanceUntilIdle()
-            assertEquals(
-                listOf("A", "B"),
-                localDataRepository.selectAllSessions().first().filter { !it.isWork }.map { it.label },
-            )
-
-            viewModel.selectAllSessions(visible.size)
-            viewModel.deleteSelectedSessions()
-            advanceUntilIdle()
-            assertEquals(
-                listOf(10L, 11L),
-                localDataRepository.selectAllSessions().first().map { it.id }.sorted(),
-            )
+        viewModel.selectAllSessions(visible.size)
+        viewModel.toggleSessionIsSelected(1)
+        viewModel.setSelectedLabelToBulkEdit("C")
+        viewModel.bulkEditLabel()
+        val updated = localDataRepository.selectAllSessions().first { sessions ->
+            sessions.count { it.isWork && it.id != 1L && it.label == "C" } == 8
         }
+        assertEquals(listOf("A", "B"), updated.filter { !it.isWork }.map { it.label })
+        assertEquals("A", updated.single { it.id == 1L }.label)
+
+        viewModel.selectAllSessions(visible.size)
+        viewModel.deleteSelectedSessions()
+        val remaining = localDataRepository.selectAllSessions().first { sessions -> sessions.none { it.isWork } }
+        assertEquals(listOf(10L, 11L), remaining.map { it.id }.sorted())
+    }
+
+    @Test
+    fun `Overview refreshes across the workday boundary without new records`() = runTest {
+        val subject = StatisticsViewModel(
+            localDataRepository,
+            settingsRepository,
+            timeProvider,
+            timeFormatProvider,
+            StandardTestDispatcher(testScheduler),
+        )
+        val workdayStart = 5 * 3600
+        settingsRepository.update { it.copy(workdayStart = workdayStart) }
+        fakeSessionDao.insert(
+            Session.default().copy(
+                id = 10,
+                label = "A",
+                duration = 12,
+                timestamp = Instant.parse("2026-12-07T04:30:00Z").toEpochMilliseconds(),
+            ).toLocal(),
+        )
+        val before = Instant.parse("2026-12-07T04:50:00Z").toEpochMilliseconds()
+        val after = Instant.parse("2026-12-07T05:01:00Z").toEpochMilliseconds()
+        subject.refreshCalendar(StatisticsClock(before, TimeZone.UTC))
+        subject.uiState.first { it.workDayStart == workdayStart && it.statisticsData.overviewData.workToday == 12L }
+        subject.refreshCalendar(StatisticsClock(after, TimeZone.UTC))
+        val updated = subject.uiState.first {
+            it.statisticsData.overviewData.workToday == 0L && it.statisticsData.overviewData.workTotal == 12L
+        }
+        assertEquals(12L, updated.statisticsData.overviewData.workThisMonth)
     }
 
     private suspend fun populateRepo() {

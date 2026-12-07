@@ -1,0 +1,5 @@
+Notification sounds from the Android Open Source Project (AOSP).
+Copyright The Android Open Source Project and the respective contributors.
+Licensed under the Apache License, Version 2.0.
+Upstream catalog: https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/data/sounds/Android.bp
+The catalog keeps the Android Vorbis titles and source paths. Source audio was converted to 16-bit PCM WAV for Java Sound.
