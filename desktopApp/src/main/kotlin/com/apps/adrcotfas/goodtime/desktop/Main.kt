@@ -23,11 +23,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +43,7 @@ import com.apps.adrcotfas.goodtime.bl.EventListener
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
 import com.apps.adrcotfas.goodtime.bl.TimerStatePersistenceListener
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
+import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowSettings
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
 import com.apps.adrcotfas.goodtime.desktop.focus.FocusApplication
 import com.apps.adrcotfas.goodtime.desktop.focus.FocusChrome
@@ -62,9 +66,12 @@ import com.apps.adrcotfas.goodtime.di.platformModule
 import com.apps.adrcotfas.goodtime.di.timerManagerModule
 import com.apps.adrcotfas.goodtime.settings.reminders.ReminderManager
 import com.apps.adrcotfas.goodtime.settings.reminders.ReminderScheduler
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -95,11 +102,15 @@ private fun runDesktop(initialPage: DesktopPage, instance: DesktopInstance) {
     }
 
     try {
-        runBlocking {
+        val systemLocale = Locale.getDefault()
+        val language = runBlocking {
             launch { dependencies.koin.get<SettingsRepository>().settings.first() }
             launch { dependencies.koin.get<LocalDataRepository>().selectNumberOfSessionsAfter(0).first() }
             dependencies.koin.get<TimeProvider>().elapsedRealtime()
+            dependencies.koin.get<DesktopWindowSettings>().settings.first().language
         }
+        val startupLocale = desktopLocale(language, systemLocale)
+        Locale.setDefault(startupLocale)
 
         dependencies.koin.get<DesktopBackup>().start()
         dependencies.koin.get<CoroutineScope>(named(IO_SCOPE)).launch {
@@ -123,31 +134,45 @@ private fun runDesktop(initialPage: DesktopPage, instance: DesktopInstance) {
                     scope.exit()
                 }
             }
-            FocusApplication(scope)
-            val windowState = scope.windowState
-            val settings by scope.services.settings.settings.collectAsState(desktopDefaults)
-            key(windowState.decoration) {
-                Window(
-                    onCloseRequest = scope::requestClose,
-                    title = "Goodtime-L",
-                    icon = painterResource("goodtime-launcher.png"),
-                    state = placement,
-                    visible = windowState.visible,
-                    alwaysOnTop = windowState.alwaysOnTop,
-                    undecorated = windowState.decoration != DesktopDecoration.System,
-                    transparent = windowState.decoration == DesktopDecoration.Transparent,
-                ) {
-                    LaunchedEffect(instance, window) {
-                        instance.watchForLaunches {
-                            windowState.visible = true
-                            placement.isMinimized = false
-                            window.toFront()
+            var locale by remember { mutableStateOf(startupLocale) }
+            LaunchedEffect(scope) {
+                scope.services.windowSettings.settings
+                    .map { desktopLocale(it.language, systemLocale) }
+                    .distinctUntilChanged()
+                    .collect { next ->
+                        if (locale != next) {
+                            Locale.setDefault(next)
+                            locale = next
                         }
                     }
-                    val windowScope = remember(window) { DesktopWindowScope(scope, window) }
-                    DesktopTheme(settings.uiSettings) {
-                        FocusChrome(windowScope) {
-                            DesktopRoute(windowScope)
+            }
+            CompositionLocalProvider(LocalDesktopLocale provides locale) {
+                FocusApplication(scope)
+                val windowState = scope.windowState
+                val settings by scope.services.settings.settings.collectAsState(desktopDefaults)
+                key(windowState.decoration) {
+                    Window(
+                        onCloseRequest = scope::requestClose,
+                        title = "Goodtime-L",
+                        icon = painterResource("goodtime-launcher.png"),
+                        state = placement,
+                        visible = windowState.visible,
+                        alwaysOnTop = windowState.alwaysOnTop,
+                        undecorated = windowState.decoration != DesktopDecoration.System,
+                        transparent = windowState.decoration == DesktopDecoration.Transparent,
+                    ) {
+                        LaunchedEffect(instance, window) {
+                            instance.watchForLaunches {
+                                windowState.visible = true
+                                placement.isMinimized = false
+                                window.toFront()
+                            }
+                        }
+                        val windowScope = remember(window) { DesktopWindowScope(scope, window) }
+                        DesktopTheme(settings.uiSettings) {
+                            FocusChrome(windowScope) {
+                                DesktopRoute(windowScope)
+                            }
                         }
                     }
                 }

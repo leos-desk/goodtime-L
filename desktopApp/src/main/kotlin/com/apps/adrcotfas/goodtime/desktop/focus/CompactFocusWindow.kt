@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LabelPickerOption
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -226,7 +227,11 @@ internal fun CompactFocusWindow(scope: DesktopWindowScope, windows: FocusWindows
         val availableWindowWidth = maxWidth.value
         if (ultra) {
             val darkDigits = transparent && windows.preferences.ultraMiniTone == UltraMiniTone.DarkDigits
-            val digitColor = if (darkDigits) Color(0xFF262727) else Color(0xFFE6E7E6)
+            val digitColor = if (transparent && data.isDefaultLabel() && !data.runtime.type.isBreak) {
+                if (darkDigits) Color(0xFF262727) else Color(0xFFE6E7E6)
+            } else {
+                focusTimerColor(data)
+            }
             val size = minOf(72f, (maxHeight.value - 8f) / 1.12f, (maxWidth.value - 10f) / 2.1f).coerceAtLeast(8f)
             val density = LocalDensity.current
             val glyphShadow = if (transparent) {
@@ -292,14 +297,14 @@ internal fun CompactFocusWindow(scope: DesktopWindowScope, windows: FocusWindows
                     Modifier.align(Alignment.TopEnd).padding(end = 5.dp, top = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    MiniTool("超 Mini 窗口", FocusSymbol.Ultra) { windows.changeMode(FocusWindowMode.Ultra) }
+                    MiniTool(desktopText("超 Mini 窗口"), FocusSymbol.Ultra) { windows.changeMode(FocusWindowMode.Ultra) }
                     MiniTool(
-                        if (windows.preferences.miniAlwaysOnTop) "取消置顶" else "置顶",
+                        if (windows.preferences.miniAlwaysOnTop) desktopText("取消置顶") else desktopText("置顶"),
                         FocusSymbol.Pin, emphasized = windows.preferences.miniAlwaysOnTop,
                         action = { coroutine.launch { windows.togglePinned() } },
                     )
-                    MiniTool("恢复默认窗口大小", FocusSymbol.Restore, action = windows::restoreDefaultSize)
-                    MiniTool("隐藏窗口，继续计时", FocusSymbol.Close, action = windows::hideCompact)
+                    MiniTool(desktopText("恢复默认窗口大小"), FocusSymbol.Restore, action = windows::restoreDefaultSize)
+                    MiniTool(desktopText("隐藏窗口，继续计时"), FocusSymbol.Close, action = windows::hideCompact)
                 }
             }
         }
@@ -366,7 +371,7 @@ internal fun ApplicationScope.UltraToolsWindow(app: DesktopAppScope, windows: Fo
     val state = rememberWindowState(position = WindowPosition(x.dp, y.dp), size = DpSize(toolbarWidth.dp, toolbarHeight.dp))
     LaunchedEffect(x, y) { state.position = WindowPosition(x.dp, y.dp) }
     val actions = focusTimerActions(app)
-    val labels = listOf(actions.toggleLabel, "恢复 Mini 窗口", "恢复默认窗口大小")
+    val labels = listOf(actions.toggleLabel, desktopText("恢复 Mini 窗口"), desktopText("恢复默认窗口大小"))
     var hovered by remember { mutableStateOf<Int?>(null) }
     var hint by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(hovered) {
@@ -378,7 +383,7 @@ internal fun ApplicationScope.UltraToolsWindow(app: DesktopAppScope, windows: Fo
     DisposableEffect(windows) { onDispose { windows.toolsHovered = false } }
     Window(
         onCloseRequest = { shown = false; windows.toolsHovered = false },
-        title = "Goodtime-L · 超 Mini 操作",
+        title = desktopText("Goodtime-L · 超 Mini 操作"),
         state = state,
         undecorated = true,
         transparent = true,
@@ -456,7 +461,7 @@ internal fun FullFocusWindow(scope: DesktopWindowScope, windows: FocusWindows) {
                     .onPointerEvent(PointerEventType.Exit) { revealExit = false },
             ) {
                 FocusButton(
-                    "退出全屏", FocusSymbol.ExitFull, Modifier.offset(10.dp, 10.dp).size(44.dp),
+                    desktopText("退出全屏"), FocusSymbol.ExitFull, Modifier.offset(10.dp, 10.dp).size(44.dp),
                     RoundedCornerShape(6.dp), if (revealExit) palette.control else Color.Transparent,
                     if (revealExit) palette.sub else Color.Transparent, palette.control, palette.ink, 19.dp,
                 ) { windows.changeMode(FocusWindowMode.Standard) }
@@ -495,7 +500,7 @@ internal fun CompactLabelMenu(
                 )
             }
             DropdownMenuItem(
-                text = { FocusText("＋ 新建标签", 13, palette.primary) },
+                text = { FocusText(desktopText("＋ 新建标签"), 13, palette.primary) },
                 onClick = { expanded = false; onCreate() },
             )
         }

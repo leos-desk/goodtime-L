@@ -74,10 +74,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.records.AnnualRecords
 import com.apps.adrcotfas.goodtime.records.RecordsCalendar
 import com.apps.adrcotfas.goodtime.records.RecordsPeriod
+import com.apps.adrcotfas.goodtime.records.monthCaption
 import com.apps.adrcotfas.goodtime.records.weekdayCaption
 import com.apps.adrcotfas.goodtime.ui.bodyFontFamily
 import java.time.LocalDate
@@ -112,14 +114,14 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
         }
     }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        SectionTitle("专注热力图", "最近一年")
+        SectionTitle(desktopText("专注热力图"), desktopText("最近一年"))
         Spacer(Modifier.height(9.dp))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val compact = maxWidth <= 440.dp
             val summaryColumns = if (maxWidth <= 320.dp) 2 else 4
             val summaryWidth = maxOf(164.dp, maxWidth * 0.39f)
             val gridModifier = Modifier
-                .semantics { contentDescription = "最近365天专注热力图，可左右滚动" }
+                .semantics { contentDescription = desktopText("最近365天专注热力图，可左右滚动") }
                 .onPreviewKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     val destination = when (event.key) {
@@ -151,7 +153,10 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
                     ) {
                         repeat(7) { index ->
                             Box(Modifier.height(daySize), contentAlignment = Alignment.CenterStart) {
-                                if (index % 2 == 0) RecordText(weekdayCaption(calendar.weekStart.plus(index.toLong())), 10, recordsMuted)
+                                if (index % 2 == 0) RecordText(
+                                    weekdayCaption(calendar.weekStart.plus(index.toLong()), narrow = true),
+                                    10, recordsMuted,
+                                )
                             }
                         }
                     }
@@ -170,7 +175,7 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
                             Box(Modifier.width(weekStep * weeks.size - dayGap).height(21.dp)) {
                                 months.forEach { (column, month) ->
                                     Box(Modifier.offset(x = weekStep * column, y = 1.dp)) {
-                                        RecordText("${month}月", 10, recordsMuted, modifier = Modifier.width(27.dp))
+                                        RecordText(monthCaption(month), 10, recordsMuted, modifier = Modifier.width(27.dp))
                                     }
                                 }
                             }
@@ -221,16 +226,16 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                RecordText("少", 10, recordsMuted)
+                RecordText(desktopText("少"), 10, recordsMuted)
                 heatColors.forEach { color -> Box(Modifier.size(9.dp).background(color, RoundedCornerShape(2.dp))) }
-                RecordText("多", 10, recordsMuted)
+                RecordText(desktopText("多"), 10, recordsMuted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 val end = scroll.maxValue != Int.MAX_VALUE && scroll.value < scroll.maxValue - 1
                 for ((direction, icon) in listOf(-1 to RecordsIcon.Left, 1 to RecordsIcon.Right)) {
                     val enabled = if (direction < 0) scroll.value > 0 else end
                     RecordButton(
-                        if (direction < 0) "查看较早记录" else "查看较新记录",
+                        if (direction < 0) desktopText("查看较早记录") else desktopText("查看较新记录"),
                         Modifier.size(23.dp), enabled = enabled, radius = 4.dp,
                         onClick = {
                             val jump = maxOf(stepPx, floor(scroll.viewportSize / stepPx - 1) * stepPx).toInt()
@@ -239,9 +244,9 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
                     ) { RecordIcon(icon, palette.sub.copy(alpha = if (enabled) 1f else 0.32f), 14.dp) }
                 }
                 RecordButton(
-                    "回到今天", Modifier.height(23.dp).width(30.dp), enabled = end, radius = 4.dp,
+                    desktopText("回到今天"), Modifier.height(23.dp).width(30.dp), enabled = end, radius = 4.dp,
                     onClick = { scope.launch { scroll.animateScrollTo(scroll.maxValue) } },
-                ) { RecordText("今天", 11, palette.sub.copy(alpha = if (end) 1f else 0.32f)) }
+                ) { RecordText(desktopText("今天"), 11, palette.sub.copy(alpha = if (end) 1f else 0.32f)) }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -253,8 +258,8 @@ internal fun AnnualHeatmap(annual: AnnualRecords, calendar: RecordsCalendar, per
 private fun HeatCell(date: LocalDate, minutes: Long, today: LocalDate, colors: List<Color>) {
     val palette = LocalDesktopPalette.current
     val color = colors[if (minutes == 0L) 0 else (minutes / 100 + 1).coerceAtMost(4).toInt()]
-    val label = if (date == today) "$date · 今天" else date.toString()
-    val duration = if (minutes < 60) "$minutes 分钟" else "${minutes / 60} 小时 ${minutes % 60} 分钟"
+    val label = if (date == today) desktopText("{0} · 今天", date) else date.toString()
+    val duration = if (minutes < 60) desktopText("{0} 分钟", minutes) else desktopText("{0} 小时 {1} 分钟", minutes / 60, minutes % 60)
     val input = remember { MutableInteractionSource() }
     val hover by input.collectIsHoveredAsState()
     val shape = RoundedCornerShape(3.dp)
@@ -281,11 +286,11 @@ private fun HeatCell(date: LocalDate, minutes: Long, today: LocalDate, colors: L
 private fun HeatSummary(annual: AnnualRecords, modifier: Modifier, columns: Int, compact: Boolean) {
     val peak = annual.peak
     val values = listOf(
-        Triple("专注天数", annual.activeDays.toString(), "/ 365 天"),
-        Triple("当前连续", annual.currentStreak.toString(), "天"),
-        Triple("最长连续", annual.longestStreak.toString(), "天"),
+        Triple(desktopText("专注天数"), annual.activeDays.toString(), desktopText("/ 365 天")),
+        Triple(desktopText("当前连续"), annual.currentStreak.toString(), desktopText("天")),
+        Triple(desktopText("最长连续"), annual.longestStreak.toString(), desktopText("天")),
         Triple(
-            if (peak == null) "最高单日" else "最高单日 · ${peak.first.format(DateTimeFormatter.ofPattern("MM/dd"))}",
+            if (peak == null) desktopText("最高单日") else desktopText("最高单日 · {0}", peak.first.format(DateTimeFormatter.ofPattern("MM/dd"))),
             peak?.second?.let(::minutesText) ?: "—", "",
         ),
     )

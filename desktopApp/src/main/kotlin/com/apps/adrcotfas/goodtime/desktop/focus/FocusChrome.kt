@@ -109,6 +109,7 @@ import androidx.compose.ui.window.WindowScope
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcut
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcutAction
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.globalShortcutLocalConflict
 import com.apps.adrcotfas.goodtime.desktop.supportsGlobalShortcuts
@@ -489,19 +490,19 @@ private fun FocusTitleBar(scope: DesktopWindowScope, windows: FocusWindows) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                 if (scope.app.navigator.page == DesktopPage.Focus && windows.canRestoreDefaultSize) {
-                    TitleButton("恢复默认窗口大小", FocusSymbol.Reset, 40.dp, 16.dp, action = windows::restoreDefaultSize)
+                    TitleButton(desktopText("恢复默认窗口大小"), FocusSymbol.Reset, 40.dp, 16.dp, action = windows::restoreDefaultSize)
                 }
-                TitleButton("迷你窗口", FocusSymbol.Mini, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Mini) }
-                TitleButton("全屏专注模式", FocusSymbol.Full, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Full) }
-                TitleButton("最小化", FocusSymbol.Minimize, 36.dp, 12.dp) { state.isMinimized = true }
+                TitleButton(desktopText("迷你窗口"), FocusSymbol.Mini, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Mini) }
+                TitleButton(desktopText("全屏专注模式"), FocusSymbol.Full, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Full) }
+                TitleButton(desktopText("最小化"), FocusSymbol.Minimize, 36.dp, 12.dp) { state.isMinimized = true }
                 TitleButton(
-                    if (maximized) "恢复窗口" else "最大化",
+                    if (maximized) desktopText("恢复窗口") else desktopText("最大化"),
                     if (maximized) FocusSymbol.Restore else FocusSymbol.Maximize,
                     36.dp,
                     12.dp,
                     action = changeMaximized,
                 )
-                TitleButton("关闭", FocusSymbol.Close, 36.dp, 12.dp, action = scope.app::requestClose)
+                TitleButton(desktopText("关闭"), FocusSymbol.Close, 36.dp, 12.dp, action = scope.app::requestClose)
             }
         }
     }
@@ -563,7 +564,7 @@ private fun BoxScope.FocusMenu(
         DesktopMenuItem(DesktopPage.Statistics, stringResource(Res.string.stats_title)),
         DesktopMenuItem(DesktopPage.History, stringResource(Res.string.stats_timeline)),
         DesktopMenuItem(DesktopPage.Management, stringResource(Res.string.labels_title)),
-        DesktopMenuItem(DesktopPage.Sync, "设备同步"),
+        DesktopMenuItem(DesktopPage.Sync, desktopText("设备同步")),
     )
     val settingsMenu = DesktopMenuItem(DesktopPage.Settings, stringResource(Res.string.settings_title))
     val expandedWidth = if (compact) 170.dp else 192.dp
@@ -661,7 +662,7 @@ private fun MenuItem(
             Spacer(
                 Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(6.dp).alpha(labelOpacity)
                     .background(if (connected) palette.primary else palette.error, CircleShape)
-                    .semantics { contentDescription = if (connected) "设备已连接" else "设备未连接" },
+                    .semantics { contentDescription = if (connected) desktopText("设备已连接") else desktopText("设备未连接") },
             )
         }
     }

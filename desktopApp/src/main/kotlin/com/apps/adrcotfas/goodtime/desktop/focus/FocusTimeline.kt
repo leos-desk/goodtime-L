@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.apps.adrcotfas.goodtime.common.secondsOfDayToTimerFormat
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopServices
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.desktop.emptyTimelineTrack
@@ -124,7 +125,7 @@ internal fun BoxWithConstraintsScope.FocusTimeline(
         }
         Box(
             Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp).width(42.dp)
-                .semantics { contentDescription = "今日专注时长" },
+                .semantics { contentDescription = desktopText("今日专注时长") },
             contentAlignment = Alignment.Center,
         ) {
             FocusText(compactDuration(timeline?.total ?: 0), 9, palette.sub, line = 13)
@@ -175,7 +176,7 @@ internal fun BoxWithConstraintsScope.FocusTimeline(
     Box(
         Modifier.align(Alignment.CenterEnd).width(width).fillMaxHeight().clipToBounds()
             .background(fill).focusPanel(panel).focusable().zIndex(layer)
-            .semantics { contentDescription = "今日专注时间线" },
+            .semantics { contentDescription = desktopText("今日专注时间线") },
     ) {
         if ((!immersive && !minimal) || panel.open) {
             Spacer(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(1.dp).background(border))
@@ -188,9 +189,9 @@ internal fun BoxWithConstraintsScope.FocusTimeline(
                     .alpha(detailsAlpha),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                FocusText("今日时间线", 13, palette.ink, line = 18, weight = FontWeight.SemiBold)
+                FocusText(desktopText("今日时间线"), 13, palette.ink, line = 18, weight = FontWeight.SemiBold)
                 FocusText(compactDuration(timeline?.total ?: 0), 28, palette.ink, line = 35, spacing = -0.5f)
-                FocusText("已完成 " + records.size + " 轮专注", 11, palette.sub.copy(alpha = 0.82f), line = 16)
+                FocusText(desktopText("已完成 ") + records.size + desktopText(" 轮专注"), 11, palette.sub.copy(alpha = 0.82f), line = 16)
             }
         }
 
@@ -256,15 +257,15 @@ internal fun BoxWithConstraintsScope.FocusTimeline(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Spacer(Modifier.size(6.dp, 10.dp).border(1.dp, palette.sub))
-                    FocusText("暂停时段", 10, palette.sub, line = 14)
+                    FocusText(desktopText("暂停时段"), 10, palette.sub, line = 14)
                 }
-                FocusText(boundary + " – " + boundary + " (+1日)", 10, palette.sub, line = 14)
+                FocusText(boundary + " – " + boundary + desktopText(" (+1日)"), 10, palette.sub, line = 14)
             }
         }
         if (totalAlpha > 0f) {
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(bottom = if (minimal) 28.dp else 20.dp)
-                    .width(rail).alpha(totalAlpha).semantics { contentDescription = "今日专注时长" },
+                    .width(rail).alpha(totalAlpha).semantics { contentDescription = desktopText("今日专注时长") },
                 contentAlignment = Alignment.Center,
             ) {
                 FocusText(compactDuration(timeline?.total ?: 0), 11, palette.sub, line = 16)
@@ -423,7 +424,7 @@ private fun TimelineRow(
             .then(if (focused) Modifier.border(1.dp, palette.primary, shape) else Modifier)
             .hoverable(interaction, enabled)
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button) { detail(record.id, true) }
-            .semantics { contentDescription = label + " " + wallTime(record.start) + " 至 " + wallTime(record.end) },
+            .semantics { contentDescription = label + " " + wallTime(record.start) + desktopText(" 至 ") + wallTime(record.end) },
         contentAlignment = Alignment.CenterStart,
     ) {
         Spacer(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(2.dp).background(color))
@@ -448,12 +449,12 @@ private fun TimelineDetail(record: DesktopFocusRecord, total: Long, color: Color
             }
             Spacer(Modifier.height(8.dp))
             val items = buildList {
-                add("起止时间" to (wallTime(record.start) + " – " + wallTime(record.end)))
-                add("本次专注" to chineseDuration(record.focusMillis))
-                add("今日累计" to compactDuration(total))
+                add(desktopText("起止时间") to (wallTime(record.start) + " – " + wallTime(record.end)))
+                add(desktopText("本次专注") to chineseDuration(record.focusMillis))
+                add(desktopText("今日累计") to compactDuration(total))
                 if (record.pauseMillis > 0) {
                     val duration = chineseDuration(record.pauseMillis)
-                    add("暂停" to if (record.pausePositionUnknown) duration + " · 位置未知" else duration)
+                    add(desktopText("暂停") to if (record.pausePositionUnknown) duration + desktopText(" · 位置未知") else duration)
                 }
             }
             for ((name, value) in items) {
@@ -488,9 +489,9 @@ private fun chineseDuration(millis: Long): String {
     val hours = minutes / 60
     val remainder = minutes % 60
     return when {
-        minutes == 0L -> "不足 1 分钟"
-        hours == 0L -> remainder.toString() + " 分钟"
-        remainder == 0L -> hours.toString() + " 小时"
-        else -> hours.toString() + " 小时 " + remainder + " 分钟"
+        minutes == 0L -> desktopText("不足 1 分钟")
+        hours == 0L -> remainder.toString() + desktopText(" 分钟")
+        remainder == 0L -> hours.toString() + desktopText(" 小时")
+        else -> hours.toString() + desktopText(" 小时 ") + remainder + desktopText(" 分钟")
     }
 }

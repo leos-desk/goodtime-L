@@ -77,6 +77,7 @@ import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.model.SessionSelection
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.records.RecordEntry
 import com.apps.adrcotfas.goodtime.records.RecordsCalendar
@@ -113,11 +114,12 @@ internal fun HistoryPage(
     }
     val selectedLabel = label?.takeIf { it in names }
     val firstDay = calendar.firstDay(period)
-    val filtered = remember(entries, firstDay, calendar.today, selectedLabel, query, showBreaks) {
+    val locale = com.apps.adrcotfas.goodtime.desktop.LocalDesktopLocale.current
+    val filtered = remember(entries, firstDay, calendar.today, selectedLabel, query, showBreaks, locale) {
         val term = query.trim()
         entries.filter { entry ->
             val session = entry.session
-            val name = if (session.isWork) labelText(session.label) else "休息"
+            val name = if (session.isWork) labelText(session.label) else desktopText("休息")
             entry.day in firstDay..calendar.today &&
                 (showBreaks || session.isWork) &&
                 (selectedLabel == null || session.isWork && selectedLabel == session.label) &&
@@ -166,17 +168,17 @@ internal fun HistoryPage(
                 Spacer(Modifier.height(20.dp))
                 val search: @Composable (Modifier) -> Unit = { modifier ->
                     RecordInput(
-                        query, { query = it; chosen = SessionSelection.Only() }, "搜索记录",
-                        modifier.height(34.dp), palette.panel, "搜索标签或备注", leading = RecordsIcon.Search,
+                        query, { query = it; chosen = SessionSelection.Only() }, desktopText("搜索记录"),
+                        modifier.height(34.dp), palette.panel, desktopText("搜索标签或备注"), leading = RecordsIcon.Search,
                     )
                 }
                 val filters: @Composable () -> Unit = {
                     RecordSelect(
-                        "记录范围", period, listOf(RecordsPeriod.Week, RecordsPeriod.Today, RecordsPeriod.Month, RecordsPeriod.All),
-                        { if (it == RecordsPeriod.All) "全部时间" else it.text }, Modifier.width(94.dp),
+                        desktopText("记录范围"), period, listOf(RecordsPeriod.Week, RecordsPeriod.Today, RecordsPeriod.Month, RecordsPeriod.All),
+                        { if (it == RecordsPeriod.All) desktopText("全部时间") else it.text }, Modifier.width(94.dp),
                         onChange = { period = it; chosen = SessionSelection.Only() },
                     )
-                    RecordLabelSelect("标签筛选", selectedLabel, names, labelsByName, Modifier.width(94.dp)) {
+                    RecordLabelSelect(desktopText("标签筛选"), selectedLabel, names, labelsByName, Modifier.width(94.dp)) {
                         label = it
                         chosen = SessionSelection.Only()
                     }
@@ -209,16 +211,16 @@ internal fun HistoryPage(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RecordText("${filtered.size} 条记录", color = palette.sub)
-                    RecordText("专注 ${minutesText(focusMinutes)}", weight = FontWeight.SemiBold)
+                    RecordText(desktopText("{0} 条记录", filtered.size), color = palette.sub)
+                    RecordText(desktopText("专注 {0}", minutesText(focusMinutes)), weight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    if (selection.isNotEmpty()) RecordText("已选 ${selection.size} 条", color = palette.sub)
+                    if (selection.isNotEmpty()) RecordText(desktopText("已选 {0} 条", selection.size), color = palette.sub)
                     RecordButton(
-                        "删除所选", Modifier.width(66.dp).height(31.dp),
+                        desktopText("删除所选"), Modifier.width(66.dp).height(31.dp),
                         enabled = selection.isNotEmpty() && !busy,
                         onClick = { deleting = selection; operationError = null },
                     ) {
-                        RecordText("删除所选", color = if (selection.isNotEmpty()) palette.error else recordsMuted.copy(alpha = 0.5f))
+                        RecordText(desktopText("删除所选"), color = if (selection.isNotEmpty()) palette.error else recordsMuted.copy(alpha = 0.5f))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -229,7 +231,7 @@ internal fun HistoryPage(
                         Hairline(palette.border)
                         TableRow(tableWidth, 41.dp) {
                             cell(0) { RecordCheck(
-                                "全选当前筛选结果",
+                                desktopText("全选当前筛选结果"),
                                 when {
                                     selection.isEmpty() -> ToggleableState.Off
                                     selection.size == ids.size -> ToggleableState.On
@@ -237,7 +239,7 @@ internal fun HistoryPage(
                                 },
                                 enabled = ids.isNotEmpty(),
                             ) { chosen = SessionSelection.Only(if (selection.size == ids.size) emptySet() else ids) } }
-                            listOf("时间 ↓", "标签", "时长", "暂停", "备注").forEachIndexed { index, title ->
+                            listOf(desktopText("时间 ↓"), desktopText("标签"), desktopText("时长"), desktopText("暂停"), desktopText("备注")).forEachIndexed { index, title ->
                                 cell(index + 1) { CellText(title, color = recordsMuted, weight = FontWeight.SemiBold) }
                             }
                         }
@@ -248,7 +250,7 @@ internal fun HistoryPage(
             if (groups.isEmpty()) {
                 item("empty") {
                     Box(Modifier.fillMaxWidth().height(107.dp), contentAlignment = Alignment.Center) {
-                        RecordText("暂无记录", color = recordsMuted)
+                        RecordText(desktopText("暂无记录"), color = recordsMuted)
                     }
                     Hairline()
                 }
@@ -263,8 +265,8 @@ internal fun HistoryPage(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 val relative = when (day) {
-                                    calendar.today -> "今天"
-                                    calendar.today.minusDays(1) -> "昨天"
+                                    calendar.today -> desktopText("今天")
+                                    calendar.today.minusDays(1) -> desktopText("昨天")
                                     else -> null
                                 }
                                 if (relative != null) {
@@ -273,7 +275,7 @@ internal fun HistoryPage(
                                 }
                                 RecordText(day.toString(), 11, weight = if (relative == null) FontWeight.SemiBold else FontWeight.Normal)
                                 Spacer(Modifier.weight(1f))
-                                RecordText("${work.size} 轮 · ${minutesText(work.sumOf { it.session.duration })}", 11, recordsMuted)
+                                RecordText(desktopText("{0} 轮 · {1}", work.size, minutesText(work.sumOf { it.session.duration })), 11, recordsMuted)
                             }
                             Hairline()
                         }
@@ -292,7 +294,7 @@ internal fun HistoryPage(
             }
             item("total") {
                 Spacer(Modifier.height(16.dp))
-                RecordText(if (groups.isEmpty()) "无符合条件的记录" else "共 ${groups.size} 天", 11, recordsMuted)
+                RecordText(if (groups.isEmpty()) desktopText("无符合条件的记录") else desktopText("共 {0} 天", groups.size), 11, recordsMuted)
             }
         }
         VerticalScrollbar(
@@ -318,10 +320,10 @@ internal fun HistoryPage(
     if (deleting.isNotEmpty()) {
         val request = deleting
         RecordsDialog(dialogBottomSpace(), onClose = { if (!busy) deleting = emptySet() }) {
-            DialogTitle("删除所选 ${request.size} 条记录？")
+            DialogTitle(desktopText("删除所选 {0} 条记录？", request.size))
             Spacer(Modifier.height(20.dp))
             operationError?.let { RecordText(it, color = palette.error); Spacer(Modifier.height(12.dp)) }
-            DialogActions("删除", busy, onCancel = { deleting = emptySet() }) {
+            DialogActions(desktopText("删除"), busy, onCancel = { deleting = emptySet() }) {
                 busy = true
                 scope.launch {
                     val success = runRecordWrite { repository.deleteSessions(SessionSelection.Only(request)) }
@@ -330,7 +332,7 @@ internal fun HistoryPage(
                         chosen = SessionSelection.Only(chosen.ids - request)
                         deleting = emptySet()
                         operationError = null
-                    } else operationError = "删除失败，请重试。"
+                    } else operationError = desktopText("删除失败，请重试。")
                 }
             }
         }
@@ -368,10 +370,10 @@ private fun HistoryEntry(
         hovered -> palette.panel
         else -> Color.Transparent
     }
-    val label = if (session.isWork) labelText(session.label) else "休息"
+    val label = if (session.isWork) labelText(session.label) else desktopText("休息")
     Column(Modifier.width(width).background(rowFill).hoverable(input)) {
         TableRow(width, 43.dp, Modifier.clickable(interactionSource = null, indication = null, onClick = edit)) {
-            cell(0) { RecordCheck("选择记录", if (selected) ToggleableState.On else ToggleableState.Off, onClick = toggle) }
+            cell(0) { RecordCheck(desktopText("选择记录"), if (selected) ToggleableState.On else ToggleableState.Off, onClick = toggle) }
             val nextDay = if (start.toLocalDate() != entry.day) " +1" else ""
             val endDay = if (end.toLocalDate() != start.toLocalDate()) " +${end.toLocalDate().toEpochDay() - start.toLocalDate().toEpochDay()}" else ""
             cell(1) { CellText("${start.format(recordTime)} – ${end.format(recordTime)}$endDay$nextDay") }
@@ -397,7 +399,7 @@ private fun HistoryEntry(
             }
             cell(5) { if (session.notes.isBlank()) notes() else RecordsTooltip(session.notes, modifier = Modifier.fillMaxSize(), content = notes) }
             if (session.isWork) cell(6) {
-                RecordButton("编辑记录", Modifier.size(27.dp, 24.dp), radius = 4.dp, tooltip = true, onClick = edit) {
+                RecordButton(desktopText("编辑记录"), Modifier.size(27.dp, 24.dp), radius = 4.dp, tooltip = true, onClick = edit) {
                     RecordIcon(RecordsIcon.Edit, palette.sub, 15.dp)
                 }
             }
@@ -409,7 +411,7 @@ private fun HistoryEntry(
 internal fun pauseDetails(entry: RecordEntry, calendar: RecordsCalendar): String {
     val pauses = entry.session.timing?.pauses.orEmpty()
     if (pauses.isEmpty()) {
-        return if (entry.session.interruptions == 0L) "无暂停" else "暂停 ${entry.session.interruptions} 分钟，位置未知"
+        return if (entry.session.interruptions == 0L) desktopText("无暂停") else desktopText("暂停 {0} 分钟，位置未知", entry.session.interruptions)
     }
     val format = DateTimeFormatter.ofPattern("HH:mm:ss")
     return pauses.joinToString(" · ") {

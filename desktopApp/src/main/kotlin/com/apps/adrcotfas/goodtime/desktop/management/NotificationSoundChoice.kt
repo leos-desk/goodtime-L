@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apps.adrcotfas.goodtime.data.settings.SoundData
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopWindowScope
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.desktop.focus.DesktopSounds
@@ -132,7 +133,7 @@ internal fun NotificationSoundChoice(
                 }
             }
             if (invalid) {
-                DText("请选择可播放的 WAV、AIFF 或 AU 音频。", 11, LocalDesktopPalette.current.error,
+                DText(desktopText("请选择可播放的 WAV、AIFF 或 AU 音频。"), 11, LocalDesktopPalette.current.error,
                     Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
             }
         }

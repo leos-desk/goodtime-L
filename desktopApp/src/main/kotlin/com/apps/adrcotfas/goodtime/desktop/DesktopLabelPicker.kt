@@ -201,7 +201,7 @@ private fun MiniLabelPickerWindow(
     DialogWindow(
         onCloseRequest = dismiss,
         state = state,
-        title = "Goodtime-L · 标签选择",
+        title = desktopText("Goodtime-L · 标签选择"),
         decoration = WindowDecoration.Undecorated(),
         transparent = true,
         resizable = false,
@@ -316,7 +316,7 @@ private fun LabelPickerContent(
         if (onCreate != null) {
             PickerSeparator()
             PickerRow(
-                "新建标签", null, false, usingKeys && highlighted == visible.size,
+                desktopText("新建标签"), null, false, usingKeys && highlighted == visible.size,
                 selectedFill, style.copy(color = palette.primary), prefix = "+", action = onCreate,
             )
         }
@@ -429,13 +429,13 @@ private fun PickerSearch(
             .focusRequester(focus)
             .clip(shape).background(palette.background)
             .border(1.dp, palette.border, shape)
-            .semantics { contentDescription = "搜索标签" },
+            .semantics { contentDescription = desktopText("搜索标签") },
         singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(palette.primary),
         decorationBox = { field ->
             Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text("搜索标签", style = style.copy(color = palette.sub))
+                if (query.isEmpty()) Text(desktopText("搜索标签"), style = style.copy(color = palette.sub))
                 field()
             }
         },
@@ -447,7 +447,7 @@ private fun PickerSearch(
 private fun EmptyTagSearch(style: TextStyle) {
     val palette = LocalDesktopPalette.current
     Box(Modifier.fillMaxWidth().height(pickerRowHeight).padding(horizontal = 9.dp), contentAlignment = Alignment.CenterStart) {
-        Text("没有匹配的标签", style = style.copy(color = palette.sub))
+        Text(desktopText("没有匹配的标签"), style = style.copy(color = palette.sub))
     }
 }
 

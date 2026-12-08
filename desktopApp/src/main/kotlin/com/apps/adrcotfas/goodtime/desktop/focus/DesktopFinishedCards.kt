@@ -92,6 +92,7 @@ import com.apps.adrcotfas.goodtime.common.formatMillisToTime
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.settings.AppSettings
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.main.finishedsession.finishedSessionWorkdayStart
@@ -136,10 +137,10 @@ private data class CardColors(
 }
 
 private val Portion.title get() = when (this) {
-    Portion.Focus -> "专注"
-    Portion.Break -> "休息"
-    Portion.Pause -> "中断"
-    Portion.Idle -> "空闲"
+    Portion.Focus -> desktopText("专注")
+    Portion.Break -> desktopText("休息")
+    Portion.Pause -> desktopText("中断")
+    Portion.Idle -> desktopText("空闲")
 }
 
 private fun minutes(value: Long): String =
@@ -306,8 +307,8 @@ private fun SessionCard(
             Box(Modifier.size(21.dp).background(lerp(colors.background, colors.primary, .13f), CircleShape), contentAlignment = Alignment.Center) {
                 CardGlyph(Modifier.size(13.dp), colors.primary, check = true)
             }
-            CardText(current.title + "完成", if (compact) 14 else 15, colors.ink, strong = true)
-            CardText("本次", 11, colors.muted)
+            CardText(current.title + desktopText("完成"), if (compact) 14 else 15, colors.ink, strong = true)
+            CardText(desktopText("本次"), 11, colors.muted)
             Spacer(Modifier.weight(1f))
             val hover = remember { MutableInteractionSource() }
             val hovered by hover.collectIsHoveredAsState()
@@ -315,7 +316,7 @@ private fun SessionCard(
                 Modifier.size(24.dp).cardFocusOutline(hover, colors.primary, 5.dp).clip(RoundedCornerShape(5.dp))
                     .background(if (hovered) colors.track else Color.Transparent).hoverable(hover)
                     .clickable(interactionSource = hover, indication = null, role = Role.Button) { action(false) }
-                    .semantics { contentDescription = "关闭完成卡片" },
+                    .semantics { contentDescription = desktopText("关闭完成卡片") },
                 contentAlignment = Alignment.Center,
             ) {
                 CardGlyph(Modifier.size(16.dp), if (hovered) colors.ink else colors.muted, check = false)
@@ -345,7 +346,7 @@ private fun SessionCard(
                     offset += span
                 }
             }
-            if (legacy) CardText("暂停位置未知 · 仅显示时长构成", 10, colors.muted)
+            if (legacy) CardText(desktopText("暂停位置未知 · 仅显示时长构成"), 10, colors.muted)
             else TimelineTicks(start, segments, colors)
             Row(
                 Modifier.fillMaxWidth().offset(y = 45.dp),
@@ -379,7 +380,7 @@ private fun SessionCard(
                     ) {
                         if (chosen) CardGlyph(Modifier.size(12.dp), colors.onPrimary, check = true)
                     }
-                    CardText("将空闲计入本次", if (compact) 11 else 12, colors.ink)
+                    CardText(desktopText("将空闲计入本次"), if (compact) 11 else 12, colors.ink)
                 }
             } else Spacer(Modifier.size(0.dp))
             val hover = remember { MutableInteractionSource() }
@@ -391,7 +392,7 @@ private fun SessionCard(
                     .padding(horizontal = if (compact) 10.dp else 15.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                CardText(if (nextBreak) "开始休息" else "开始专注", if (compact) 11 else 12, colors.onPrimary, strong = true)
+                CardText(if (nextBreak) desktopText("开始休息") else desktopText("开始专注"), if (compact) 11 else 12, colors.onPrimary, strong = true)
             }
         }
     }
@@ -409,9 +410,9 @@ private fun TodayCard(
     val maximum = rows.maxOf(DayRow::total).coerceAtLeast(1)
     Pane(modifier, colors, compact, stacked) {
         Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            CardText("今日", if (compact) 14 else 15, colors.ink, strong = true)
+            CardText(desktopText("今日"), if (compact) 14 else 15, colors.ink, strong = true)
             Spacer(Modifier.weight(1f))
-            if (rows.any { it.pending > 0 }) CardText("含待计入空闲", 10, colors.muted)
+            if (rows.any { it.pending > 0 }) CardText(desktopText("含待计入空闲"), 10, colors.muted)
         }
         Column(verticalArrangement = Arrangement.spacedBy(if (stacked) 8.dp else 11.dp)) {
             rows.forEach { row ->
@@ -427,7 +428,7 @@ private fun TodayCard(
                     }
                     Canvas(
                         Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(2.dp))
-                            .semantics { contentDescription = "三项使用相同时间尺度，最长项 ${minutes(maximum)}" },
+                            .semantics { contentDescription = desktopText("三项使用相同时间尺度，最长项 {0}", minutes(maximum)) },
                     ) {
                         drawRect(colors.track)
                         val tint = colors.color(row.kind)
@@ -445,7 +446,7 @@ private fun TodayCard(
                     if (row.kind == active) {
                         val contributed = row.current + row.pending
                         val share = if (row.total > 0L) (100.0 * contributed / row.total).roundToInt() else 0
-                        CardText("此前 ${minutes(row.prior)} · 本次 ${minutes(contributed)}（${share}%）", 10, colors.muted)
+                        CardText(desktopText("此前 {0} · 本次 {1}（{2}%）", minutes(row.prior), minutes(contributed), share), 10, colors.muted)
                     }
                 }
             }
@@ -474,7 +475,7 @@ private fun TimelineTicks(start: Long, segments: List<Segment>, colors: CardColo
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val labels = listOf(hhmm(start)) + segments.runningFold(start) { time, segment -> time + segment.millis }
-            .drop(1).mapIndexed { index, time -> if (segments[index].kind == Portion.Idle) "现在" else hhmm(time) }
+            .drop(1).mapIndexed { index, time -> if (segments[index].kind == Portion.Idle) desktopText("现在") else hhmm(time) }
         val marks = segments.runningFold(0L) { time, segment -> time + segment.millis }
         val final = marks.last().coerceAtLeast(1)
         val widths = labels.map { with(density) { measurer.measure(it, style, softWrap = false).size.width.toDp() } }
