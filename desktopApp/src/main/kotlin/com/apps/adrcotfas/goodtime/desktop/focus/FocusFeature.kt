@@ -178,7 +178,7 @@ internal fun FocusFeature(scope: DesktopWindowScope, immersive: Boolean = false)
             onToggleFinished = { scope.app.finishedCardAction?.invoke(true) },
         )
         if (LocalFocusLabelVisible.current) {
-            val labelMenuHeight = (maxHeight - digitHeight) / 2 - 12.dp - 24.dp - 7.dp
+            val labelMenuHeight = timerCenter - timerHalfInk - 12.dp - 24.dp - 7.dp
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
                 TimerLabel(
                     scope.app, data, MaterialTheme.getLabelColor(data.label.label.colorIndex), 15, 24, 7.dp, 8.dp,
@@ -402,7 +402,7 @@ internal fun TimerLabel(
             trigger = anchor,
         )
     } else {
-        CompactLabelMenu(options, data.getLabelName(), select, create, anchor)
+        CompactLabelMenu(options, data.getLabelName(), select, create, { app.focusLabelPickerOpen = it }, anchor)
     }
 }
 

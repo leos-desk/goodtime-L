@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.apps.adrcotfas.goodtime.data.settings.SoundData
 import com.apps.adrcotfas.goodtime.desktop.focus.DesktopSounds
 import kotlin.test.Test
@@ -12,6 +13,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DesktopLabelPickerTest {
+    @Test
+    fun keepsSearchAndAtLeastOneTagVisibleInShortTimerWindows() {
+        assertEquals(126.dp, timerLabelPickerHeight(180.dp, 74.dp, searchable = true, hasCreateRow = true))
+        assertEquals(94.dp, timerLabelPickerHeight(94.dp, 74.dp, searchable = true, hasCreateRow = true))
+        assertEquals(220.dp, timerLabelPickerHeight(300.dp, 220.dp, searchable = true, hasCreateRow = true))
+        assertEquals(85.dp, timerLabelPickerHeight(180.dp, 74.dp, searchable = false, hasCreateRow = true))
+    }
+
     @Test
     fun positionsTimerAboveTheLabelAndClampsAtTheLeftEdge() {
         val position = LabelPickerPosition(LabelPickerPlacement.AboveCentered, 7, 6)

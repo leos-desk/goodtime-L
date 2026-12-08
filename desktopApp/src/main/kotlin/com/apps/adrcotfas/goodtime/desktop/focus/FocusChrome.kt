@@ -409,7 +409,7 @@ private fun StandardFocusChrome(
             Box(Modifier.fillMaxSize().clipToBounds()) {
                 CompositionLocalProvider(LocalDesktopRailWidth provides railWidth) {
                     if (minimal) {
-                        FocusHomeReveal { showHomeControls ->
+                        FocusHomeReveal(keepLabelVisible = scope.app.focusLabelPickerOpen) { showHomeControls ->
                             content()
                             FocusMenu(scope, railWidth, compact, background, true, showHomeControls)
                         }
@@ -424,7 +424,11 @@ private fun StandardFocusChrome(
 }
 
 @Composable
-internal fun FocusHomeReveal(modifier: Modifier = Modifier, content: @Composable (Boolean) -> Unit) {
+internal fun FocusHomeReveal(
+    modifier: Modifier = Modifier,
+    keepLabelVisible: Boolean = false,
+    content: @Composable (Boolean) -> Unit,
+) {
     var revealRequest by remember { mutableIntStateOf(0) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(revealRequest) {
@@ -440,7 +444,7 @@ internal fun FocusHomeReveal(modifier: Modifier = Modifier, content: @Composable
                 revealRequest++
             }
         })
-        CompositionLocalProvider(LocalFocusLabelVisible provides visible) { content(visible) }
+        CompositionLocalProvider(LocalFocusLabelVisible provides (visible || keepLabelVisible)) { content(visible) }
     }
 }
 

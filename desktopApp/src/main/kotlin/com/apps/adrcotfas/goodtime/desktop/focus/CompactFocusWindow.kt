@@ -447,7 +447,7 @@ private fun UltraTool(
 internal fun FullFocusWindow(scope: DesktopWindowScope, windows: FocusWindows) {
     val palette = LocalDesktopPalette.current
     var revealExit by remember { mutableStateOf(false) }
-    FocusHomeReveal(Modifier.background(palette.focusBackground)) {
+    FocusHomeReveal(Modifier.background(palette.focusBackground), keepLabelVisible = scope.app.focusLabelPickerOpen) {
         FocusFeature(scope, immersive = true)
         Box(Modifier.fillMaxSize()) {
             Box(
@@ -472,12 +472,21 @@ internal fun CompactLabelMenu(
     selectedKey: String,
     onSelect: (String?) -> Unit,
     onCreate: () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
     anchor: @Composable (() -> Unit) -> Unit,
 ) {
     val palette = LocalDesktopPalette.current
     var expanded by remember { mutableStateOf(false) }
     Box {
-        anchor { expanded = true }
+        anchor {
+            expanded = true
+            onExpandedChange(true)
+        }
+        if (expanded) {
+            DisposableEffect(Unit) {
+                onDispose { onExpandedChange(false) }
+            }
+        }
         DropdownMenu(expanded, { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(

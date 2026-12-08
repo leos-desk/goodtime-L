@@ -19,7 +19,7 @@ dependencies {
     testImplementation(libs.androidx.sqlite.bundled)
 }
 
-val windowsMsiVersion = libs.versions.app.version.name.get()
+val windowsMsiVersion = "3.3.23"
 val windowsUpgradeUuid = "11f4b844-ca62-538c-ac9e-1143151e3621"
 val distributionResources = layout.buildDirectory.dir("distribution-resources")
 val stageDesktopLicense = tasks.register<Copy>("stageDesktopLicense") {
