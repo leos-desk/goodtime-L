@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+<a href="README.md" aria-current="page"><img src="docs/readme/language-en-active.svg" width="122" height="44" alt="English (current language)"></a><a href="README.zh-CN.md"><img src="docs/readme/language-zh-idle.svg" width="122" height="44" alt="简体中文"></a>
+</p>
+
+<p align="center">
 <a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.29/Goodtime-L-3.3.29-Android-LAN.apk"><img src="docs/readme/download-android.svg" width="174" alt="Android download"></a>
 <a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.29/Goodtime-L-3.3.29.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
 </p>
@@ -29,7 +33,7 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#recent-updates">Updates</a> · <a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a> · <a href="README.zh-CN.md">简体中文</a></sub></p>
+<p align="center"><sub><a href="#recent-updates">Updates</a> · <a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a></sub></p>
 
 ## Recent updates
 

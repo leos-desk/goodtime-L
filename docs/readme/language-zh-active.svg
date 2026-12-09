@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="44" viewBox="0 0 122 44">
+  <title>简体中文</title>
+  <path d="M0 0.5H111A10.5 10.5 0 0 1 121.5 11V33A10.5 10.5 0 0 1 111 43.5H0Z" fill="#26362f"/>
+  <path d="M0 0.5H111A10.5 10.5 0 0 1 121.5 11V33A10.5 10.5 0 0 1 111 43.5H0" fill="none" stroke="#769387"/>
+  <rect x="4" y="4" width="114" height="36" rx="7" fill="#8ed6bb"/>
+  <path d="m15 22 3.5 3.5 6-7" fill="none" stroke="#16372b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="66" y="28" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-size="16" font-weight="600" fill="#16372b">简体中文</text>
+</svg>

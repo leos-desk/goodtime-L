@@ -13,6 +13,10 @@
 </p>
 
 <p align="center">
+<a href="README.md"><img src="docs/readme/language-en-idle.svg" width="122" height="44" alt="English"></a><a href="README.zh-CN.md" aria-current="page"><img src="docs/readme/language-zh-active.svg" width="122" height="44" alt="简体中文（当前语言）"></a>
+</p>
+
+<p align="center">
 <a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.29/Goodtime-L-3.3.29-Android-LAN.apk"><img src="docs/readme/download-android.svg" width="174" alt="Android download"></a>
 <a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.29/Goodtime-L-3.3.29.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
 </p>
@@ -29,7 +33,7 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#近期更新">近期更新</a> · <a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a> · <a href="README.md">English</a></sub></p>
+<p align="center"><sub><a href="#近期更新">近期更新</a> · <a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a></sub></p>
 
 ## 近期更新
 
