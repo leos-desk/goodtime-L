@@ -14,10 +14,10 @@
 
 <p align="center">
 <a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22-Android-LAN.apk"><img src="docs/readme/download-android.svg" width="174" alt="Android download"></a>
-<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.25/Goodtime-L-3.3.25.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
+<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.26/Goodtime-L-3.3.26.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
 </p>
 
-<p align="center"><sub>Windows v3.3.25 · Android v3.3.22 · <a href="https://github.com/leos-desk/goodtime-L/releases/latest">最新发行版</a> · 本地存储 · 局域网同步 · 开源</sub></p>
+<p align="center"><sub>Windows v3.3.26 · Android v3.3.22 · <a href="https://github.com/leos-desk/goodtime-L/releases/latest">最新发行版</a> · 本地存储 · 局域网同步 · 开源</sub></p>
 
 <p align="center">
 <picture>
@@ -29,7 +29,7 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.25">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a> · <a href="README.md">English</a></sub></p>
+<p align="center"><sub><a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.26">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a> · <a href="README.md">English</a></sub></p>
 
 ## 专注本身
 
@@ -166,7 +166,7 @@
 
 <ul>
 <li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22-Android-LAN.apk">Android LAN APK</a>：Android 8.0+，可与原版 Goodtime 共存。</li>
-<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.25/Goodtime-L-3.3.25.msi">Windows x64 MSI</a>：下载后运行安装程序。</li>
+<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.26/Goodtime-L-3.3.26.msi">Windows x64 MSI</a>：下载后运行安装程序。</li>
 <li><a href="https://github.com/leos-desk/goodtime-L/blob/v3.3.25/README.md#从源码构建">源码构建</a> · <a href="https://github.com/leos-desk/goodtime-L/releases">所有发行版本</a> · <a href="https://github.com/leos-desk/goodtime-L/issues">问题反馈</a></li>
 </ul>
 
