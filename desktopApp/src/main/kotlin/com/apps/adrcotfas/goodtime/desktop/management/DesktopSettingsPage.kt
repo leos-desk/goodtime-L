@@ -64,6 +64,7 @@ import com.apps.adrcotfas.goodtime.data.settings.SoundData
 import kotlinx.serialization.json.Json
 import com.apps.adrcotfas.goodtime.data.settings.DesktopLanguage
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcutAction
+import com.apps.adrcotfas.goodtime.data.settings.DesktopTimerWindowSwitch
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
 import com.apps.adrcotfas.goodtime.data.settings.ProductivityReminderSettings
 import com.apps.adrcotfas.goodtime.data.settings.ThemePreference
@@ -580,6 +581,19 @@ private fun WindowSettings(
     }
     SettingSwitch(desktopText("迷你窗口默认置顶"), desktopText("切换迷你窗口后保持在其他窗口上方"), window.miniAlwaysOnTop, narrow) { next ->
         updateWindow { it.copy(miniAlwaysOnTop = next) }
+    }
+    val timerWindowSwitch = desktopText("计时窗口自动切换")
+    SettingRow(timerWindowSwitch, desktopText("开始计时时缩小窗口，计时结束后恢复默认窗口"), narrow = narrow) {
+        DChoice(
+            timerWindowSwitch,
+            window.timerWindowSwitch,
+            listOf(
+                DesktopTimerWindowSwitch.Off to desktopText("关闭自动切换"),
+                DesktopTimerWindowSwitch.Mini to "Mini",
+                DesktopTimerWindowSwitch.UltraMini to desktopText("超 Mini"),
+            ),
+            { next -> updateWindow { it.copy(timerWindowSwitch = next) } },
+        )
     }
     SettingSwitch(desktopText("记住窗口位置及尺寸"), desktopText("再次打开时恢复上次窗口状态"), window.rememberWindow, narrow) { next ->
         updateWindow { it.copy(rememberWindow = next) }

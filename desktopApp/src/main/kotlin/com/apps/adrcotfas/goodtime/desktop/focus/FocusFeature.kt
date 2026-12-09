@@ -117,6 +117,7 @@ internal fun ApplicationScope.FocusApplication(scope: DesktopAppScope) {
         timer.awaitReady()
         val clock = scope.services.timeProvider
         timer.timerData.map { it.runtime }.distinctUntilChanged().collectLatest { runtime ->
+            windows.onTimerRuntimeChanged(runtime)
             if (runtime.state != TimerState.FINISHED) scope.finishedIdleSelection = null
             while (runtime.state.isRunning && !timer.catchUpIfExpired()) delay(250)
             if (runtime.state == TimerState.FINISHED) {

@@ -67,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -139,6 +140,7 @@ import goodtime_productivity.shared.generated.resources.stats_title
 import goodtime_productivity.shared.generated.resources.stats_timeline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -311,7 +313,7 @@ internal fun FocusChrome(scope: DesktopWindowScope, content: @Composable () -> U
         requester.requestFocus()
         if (mode == FocusWindowMode.Standard) {
             delay(160)
-            releaseDesktopFullscreenTopmost(peer)
+            if (!scope.app.windowState.alwaysOnTop) releaseDesktopFullscreenTopmost(peer)
         }
     }
 
@@ -454,6 +456,7 @@ private fun FocusTitleBar(scope: DesktopWindowScope, windows: FocusWindows) {
     val palette = LocalDesktopPalette.current
     val window = scope.nativeWindow
     val state = scope.app.windowState.placement
+    val coroutine = rememberCoroutineScope()
     val maximized = state.placement == WindowPlacement.Maximized
     val changeMaximized = {
         state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
@@ -492,6 +495,10 @@ private fun FocusTitleBar(scope: DesktopWindowScope, windows: FocusWindows) {
                 if (scope.app.navigator.page == DesktopPage.Focus && windows.canRestoreDefaultSize) {
                     TitleButton(desktopText("恢复默认窗口大小"), FocusSymbol.Reset, 40.dp, 16.dp, action = windows::restoreDefaultSize)
                 }
+                val pinned = windows.preferences.standardAlwaysOnTop
+                TitleButton(desktopText("窗口置顶"), if (pinned) FocusSymbol.Pinned else FocusSymbol.Pin, 40.dp, 16.dp, checked = pinned) {
+                    coroutine.launch { windows.toggleStandardPinned() }
+                }
                 TitleButton(desktopText("迷你窗口"), FocusSymbol.Mini, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Mini) }
                 TitleButton(desktopText("全屏专注模式"), FocusSymbol.Full, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Full) }
                 TitleButton(desktopText("最小化"), FocusSymbol.Minimize, 36.dp, 12.dp) { state.isMinimized = true }
@@ -515,6 +522,7 @@ private fun TitleButton(
     width: Dp,
     size: Dp,
     enabled: Boolean = true,
+    checked: Boolean? = null,
     action: () -> Unit,
 ) {
     val palette = LocalDesktopPalette.current
@@ -522,12 +530,13 @@ private fun TitleButton(
     FocusButton(
         name, symbol, Modifier.size(width, 32.dp), chromeCorners,
         background = Color.Transparent,
-        foreground = palette.sub.copy(alpha = if (systemButton) 0.65f else 1f),
+        foreground = if (checked == true) palette.primary else palette.sub.copy(alpha = if (systemButton) 0.65f else 1f),
         hoverBackground = palette.control,
         hoverForeground = palette.ink,
         iconSize = size,
         enabled = enabled,
         keyboardFocusOnly = true,
+        checked = checked,
         action = action,
     )
 }
