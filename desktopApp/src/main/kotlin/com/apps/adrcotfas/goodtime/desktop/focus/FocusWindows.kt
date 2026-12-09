@@ -31,9 +31,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
-import com.apps.adrcotfas.goodtime.bl.TimerRuntimeState
-import com.apps.adrcotfas.goodtime.bl.isActive
-import com.apps.adrcotfas.goodtime.bl.isRunning
+import com.apps.adrcotfas.goodtime.bl.Event
 import com.apps.adrcotfas.goodtime.data.settings.DesktopTimerWindowSwitch
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowBounds
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
@@ -58,31 +56,41 @@ import kotlin.math.roundToInt
 internal enum class FocusWindowMode { Standard, Mini, Ultra, Full }
 
 internal class TimerWindowTransition {
-    private var previous: TimerRuntimeState? = null
-    private var restoreStandard = false
+    private var stayStandardOnAutoStart = false
 
-    fun update(runtime: TimerRuntimeState, preference: DesktopTimerWindowSwitch, visible: Boolean): FocusWindowMode? {
-        val last = previous
-        previous = runtime
-        if (!runtime.state.isActive) return endSession()
-        if (last == null || !runtime.state.isRunning) return null
-        // Pause, resume and edits keep the same session. Auto-start can replace it directly.
-        if (last.state.isActive && last.startTime == runtime.startTime && last.type == runtime.type) return null
-        if (!visible) return endSession()
-        val target = when (preference) {
-            DesktopTimerWindowSwitch.Off -> return endSession()
+    fun update(
+        event: Event,
+        preference: DesktopTimerWindowSwitch,
+        mode: FocusWindowMode,
+        visible: Boolean,
+    ): FocusWindowMode? = when (event) {
+        is Event.Finished -> {
+            val restore = restoreCompactWindow(mode)
+            stayStandardOnAutoStart = restore != null && event.autostartNextSession
+            restore
+        }
+        Event.Reset -> {
+            stayStandardOnAutoStart = false
+            restoreCompactWindow(mode)
+        }
+        is Event.Start -> start(event, preference, visible)
+        else -> null
+    }
+
+    private fun start(event: Event.Start, preference: DesktopTimerWindowSwitch, visible: Boolean): FocusWindowMode? {
+        val stayStandard = stayStandardOnAutoStart && event.autoStarted
+        stayStandardOnAutoStart = false
+        val resumed = event.runtimeState.lastStartTime != event.runtimeState.startTime
+        if (stayStandard || resumed || !visible) return null
+        return when (preference) {
+            DesktopTimerWindowSwitch.Off -> null
             DesktopTimerWindowSwitch.Mini -> FocusWindowMode.Mini
             DesktopTimerWindowSwitch.UltraMini -> FocusWindowMode.Ultra
         }
-        restoreStandard = true
-        return target
     }
 
-    private fun endSession(): FocusWindowMode? {
-        if (!restoreStandard) return null
-        restoreStandard = false
-        return FocusWindowMode.Standard
-    }
+    private fun restoreCompactWindow(mode: FocusWindowMode): FocusWindowMode? =
+        FocusWindowMode.Standard.takeIf { mode == FocusWindowMode.Mini || mode == FocusWindowMode.Ultra }
 }
 
 internal const val standardDefaultWidth = 1120
@@ -275,8 +283,8 @@ internal class FocusWindows(private val app: DesktopAppScope) {
         }
     }
 
-    fun onTimerRuntimeChanged(runtime: TimerRuntimeState) {
-        timerWindowTransition.update(runtime, preferences.timerWindowSwitch, state.displaysContent)?.let(::changeMode)
+    fun onTimerEvent(event: Event) {
+        timerWindowTransition.update(event, preferences.timerWindowSwitch, mode, state.displaysContent)?.let(::changeMode)
     }
 
     fun restoreDefaultSize() {

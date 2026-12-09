@@ -2,8 +2,8 @@
 jmdns = "3.6.5"
 bouncycastle-pkix = "1.80.2"
 
-app-version-name = "3.3.28"
-app-version-code = "371"
+app-version-name = "3.3.29"
+app-version-code = "372"
 kmp-app-version = "1.0.2"
 
 acra = "5.14.2"

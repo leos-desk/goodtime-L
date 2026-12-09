@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.apps.adrcotfas.goodtime.desktop.focus
 
+import com.apps.adrcotfas.goodtime.bl.Event
 import com.apps.adrcotfas.goodtime.bl.TimerRuntimeState
 import com.apps.adrcotfas.goodtime.bl.TimerState
 import com.apps.adrcotfas.goodtime.bl.TimerType
@@ -13,9 +14,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class TimerWindowTransitionTest {
-    private val idle = TimerRuntimeState()
-    private val running = TimerRuntimeState(startTime = 100L, state = TimerState.RUNNING)
-    private val finished = running.copy(state = TimerState.FINISHED)
+    private val running = TimerRuntimeState(startTime = 100L, lastStartTime = 100L, state = TimerState.RUNNING)
+    private val start = Event.Start(runtimeState = running)
+    private val finished = Event.Finished(TimerType.FOCUS)
 
     @Test
     fun oldSettingsDefaultToOffAndNewSettingsRoundTrip() {
@@ -29,44 +30,44 @@ class TimerWindowTransitionTest {
     }
 
     @Test
-    fun offLeavesManualWindowModesAlone() {
+    fun offAllowsManualMiniAndRestoresStandardWhenTimerFinishes() {
         val transition = TimerWindowTransition()
         val preference = DesktopTimerWindowSwitch.Off
-        assertNull(transition.update(idle, preference, visible = true))
-        assertNull(transition.update(running, preference, visible = true))
-        assertNull(transition.update(finished, preference, visible = true))
+        assertNull(transition.update(start, preference, FocusWindowMode.Standard, visible = true))
+        assertEquals(FocusWindowMode.Standard, transition.update(finished, preference, FocusWindowMode.Mini, visible = true))
+        assertEquals(FocusWindowMode.Standard, transition.update(Event.Reset, preference, FocusWindowMode.Mini, visible = true))
     }
 
     @Test
     fun miniStaysCompactOnPauseAndResumeAndRestoresOnceAtCompletion() {
         val transition = TimerWindowTransition()
         val preference = DesktopTimerWindowSwitch.Mini
-        assertNull(transition.update(idle, preference, visible = true))
-        assertEquals(FocusWindowMode.Mini, transition.update(running, preference, visible = true))
-        assertNull(transition.update(running.copy(state = TimerState.PAUSED), preference, visible = true))
-        assertNull(transition.update(running.copy(lastStartTime = 500L), preference, visible = true))
-        assertEquals(FocusWindowMode.Standard, transition.update(finished, preference, visible = true))
-        assertNull(transition.update(idle, preference, visible = true))
+        assertEquals(FocusWindowMode.Mini, transition.update(start, preference, FocusWindowMode.Standard, visible = true))
+        assertNull(transition.update(Event.Pause(), preference, FocusWindowMode.Mini, visible = true))
+        val resume = Event.Start(runtimeState = running.copy(lastStartTime = 500L))
+        assertNull(transition.update(resume, preference, FocusWindowMode.Standard, visible = true))
+        assertEquals(FocusWindowMode.Standard, transition.update(finished, preference, FocusWindowMode.Mini, visible = true))
+        assertNull(transition.update(Event.Reset, preference, FocusWindowMode.Standard, visible = true))
     }
 
     @Test
-    fun ultraKeepsTheNextAutomaticSessionCompactAndRestoresOnReset() {
+    fun ultraRestoresBeforeChainedAutoStartAndManualStartCanCompactAgain() {
         val transition = TimerWindowTransition()
         val preference = DesktopTimerWindowSwitch.UltraMini
-        transition.update(idle, preference, visible = true)
-        assertEquals(FocusWindowMode.Ultra, transition.update(running, preference, visible = true))
-        val automaticallyStartedBreak = running.copy(startTime = 500L, type = TimerType.BREAK)
-        assertEquals(FocusWindowMode.Ultra, transition.update(automaticallyStartedBreak, preference, visible = true))
-        assertEquals(FocusWindowMode.Standard, transition.update(idle, preference, visible = true))
+        assertEquals(FocusWindowMode.Ultra, transition.update(start, preference, FocusWindowMode.Standard, visible = true))
+        val autoFinish = finished.copy(autostartNextSession = true)
+        assertEquals(FocusWindowMode.Standard, transition.update(autoFinish, preference, FocusWindowMode.Ultra, visible = true))
+        val autoStart = Event.Start(autoStarted = true, runtimeState = running.copy(type = TimerType.BREAK))
+        assertNull(transition.update(autoStart, preference, FocusWindowMode.Standard, visible = true))
+        assertEquals(FocusWindowMode.Ultra, transition.update(start, preference, FocusWindowMode.Standard, visible = true))
+        assertEquals(FocusWindowMode.Standard, transition.update(Event.Reset, preference, FocusWindowMode.Ultra, visible = true))
     }
 
     @Test
-    fun restoredSessionAndNewSessionStartedFromTheTrayDoNotTriggerSwitches() {
+    fun hiddenStartDoesNotShrinkAndFinishedHiddenMiniRestoresItsMode() {
         val transition = TimerWindowTransition()
         val preference = DesktopTimerWindowSwitch.UltraMini
-        assertNull(transition.update(running, preference, visible = true))
-        assertNull(transition.update(finished, preference, visible = true))
-        assertNull(transition.update(running.copy(startTime = 200L), preference, visible = false))
-        assertNull(transition.update(idle, preference, visible = true))
+        assertNull(transition.update(start, preference, FocusWindowMode.Standard, visible = false))
+        assertEquals(FocusWindowMode.Standard, transition.update(finished, preference, FocusWindowMode.Mini, visible = false))
     }
 }

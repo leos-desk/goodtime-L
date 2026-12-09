@@ -58,9 +58,14 @@ private sealed interface DesktopAlert {
 }
 
 private val desktopAlerts = Channel<DesktopAlert>(Channel.UNLIMITED)
+// Finish and auto-start are distinct events even when the timer StateFlow conflates the states.
+private val desktopWindowEvents = Channel<Event>(Channel.UNLIMITED)
 
 internal class DesktopFocusAlerts : EventListener {
     override fun onEvent(event: Event) {
+        if (event is Event.Start || event is Event.Finished || event == Event.Reset) {
+            desktopWindowEvents.trySend(event)
+        }
         when (event) {
             is Event.Finished -> desktopAlerts.trySend(DesktopAlert.Finished(event))
             is Event.Start -> if (!event.autoStarted) desktopAlerts.trySend(DesktopAlert.Stop)
@@ -108,6 +113,10 @@ internal fun DesktopPlatformServices(app: DesktopAppScope, windows: FocusWindows
             if (icon != null) systemTray.remove(icon)
             tray = null
         }
+    }
+
+    LaunchedEffect(windows) {
+        desktopWindowEvents.receiveAsFlow().collect(windows::onTimerEvent)
     }
 
     LaunchedEffect(app) {
