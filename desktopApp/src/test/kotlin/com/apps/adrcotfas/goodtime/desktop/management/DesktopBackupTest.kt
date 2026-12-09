@@ -40,6 +40,8 @@ import com.apps.adrcotfas.goodtime.di.timerManagerModule
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
@@ -63,6 +65,42 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DesktopBackupTest {
+    @Test
+    fun liveHomeLabelListReceivesEveryActiveLabelAfterRestore() = runBlocking {
+        val directory = createTempDirectory("goodtime-desktop-label-restore-")
+        val snapshot = directory.resolve("backup.db")
+        val defaultName = Label.DEFAULT_LABEL_NAME
+        val names = (1L..12L).map { "导入标签 $it" }
+        try {
+            withApp(directory.resolve("source")) { services, backup ->
+                val repo = services.localData
+                withTimeout(10_000) { repo.selectDefaultLabel().first { it != null } }
+                names.forEachIndexed { index, name ->
+                    repo.insertLabel(Label(name, orderIndex = index + 1L))
+                }
+                repo.insertLabel(Label("已归档标签", orderIndex = 13L, isArchived = true))
+                assertEquals(BackupPromptResult.SUCCESS, backup.export(BackupType.DB, snapshot))
+            }
+            withApp(directory.resolve("target")) { services, backup ->
+                val beforeRestore = CompletableDeferred<Unit>()
+                val restoredLabels = async {
+                    withTimeout(10_000) {
+                        services.localData.selectLabelsByArchived(false).first { labels ->
+                            val currentNames = labels.map(Label::name)
+                            if (currentNames == listOf(defaultName)) beforeRestore.complete(Unit)
+                            currentNames.size > 1
+                        }
+                    }
+                }
+                withTimeout(10_000) { beforeRestore.await() }
+                assertEquals(BackupPromptResult.SUCCESS, backup.restore(snapshot))
+                assertEquals(listOf(defaultName) + names, restoredLabels.await().map(Label::name))
+            }
+        } finally {
+            Files.walk(directory).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach { it.deleteIfExists() } }
+        }
+    }
+
     @Test
     fun exportModifyRestoreAndReopen() = runBlocking {
         val directory = createTempDirectory("goodtime-desktop-backup-")

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.sync.LanEndpoint
 import com.apps.adrcotfas.goodtime.sync.LanIssue
@@ -94,8 +95,8 @@ internal fun AddSyncDialog(
             searching = false
         }
         val discovered = state.pairableDevices
-        SyncDialogSurface("添加设备", onDismiss) {
-            SyncText("在 Android 的设置中打开设备同步，并将两端接入同一局域网。", 12, syncSoft)
+        SyncDialogSurface(desktopText("添加设备"), onDismiss) {
+            SyncText(desktopText("在 Android 的设置中打开设备同步，并将两端接入同一局域网。"), 12, syncSoft)
             Spacer(Modifier.height(16.dp))
             SyncDivider()
             Row(
@@ -103,34 +104,34 @@ internal fun AddSyncDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val status = when {
-                    state.preparingPair -> "正在连接设备…"
-                    !state.options.discovery -> "局域网发现已关闭"
-                    discovered.isNotEmpty() -> "发现 ${discovered.size} 台可配对设备"
-                    searching -> "正在查找附近设备…"
-                    else -> "未发现新的设备"
+                    state.preparingPair -> desktopText("正在连接设备…")
+                    !state.options.discovery -> desktopText("局域网发现已关闭")
+                    discovered.isNotEmpty() -> desktopText("发现 {0} 台可配对设备", discovered.size)
+                    searching -> desktopText("正在查找附近设备…")
+                    else -> desktopText("未发现新的设备")
                 }
                 SyncText(status, 12, syncSoft, modifier = Modifier.weight(1f))
-                SyncButton("重新查找", {
+                SyncButton(desktopText("重新查找"), {
                     scan++
                     engine.discoverAgain()
                 }, enabled = state.options.discovery && !state.preparingPair, height = 32.dp,
                     horizontal = 10.dp, textSize = 11, accent = true)
             }
             SyncDivider()
-            if (discovered.isEmpty() && !searching) EmptySyncRow("暂无其他可配对设备")
+            if (discovered.isEmpty() && !searching) EmptySyncRow(desktopText("暂无其他可配对设备"))
             for (peer in discovered) {
                 PeerSyncRow(peer.device.name, peer.endpoint.toString(), peer.device.platform) {
-                    SyncButton("配对", { engine.pair(peer.endpoint, peer.id) }, solid = true, enabled = !state.preparingPair)
+                    SyncButton(desktopText("配对"), { engine.pair(peer.endpoint, peer.id) }, solid = true, enabled = !state.preparingPair)
                 }
             }
             val discoveryIssue = state.pairIssue ?: state.issue.takeIf { it == LanIssue.Discovery }
             if (discoveryIssue != null) {
                 SyncText(discoveryIssue.text(), 11, LocalDesktopPalette.current.error, modifier = Modifier.padding(top = 8.dp))
             }
-            SyncButton("无法找到设备？手动输入 IP 地址", { onStep(SyncDialog.Manual) }, outlined = false,
+            SyncButton(desktopText("无法找到设备？手动输入 IP 地址"), { onStep(SyncDialog.Manual) }, outlined = false,
                 horizontal = 0.dp, height = 30.dp, textSize = 12, accent = true)
             DialogActions {
-                SyncButton("取消", onDismiss)
+                SyncButton(desktopText("取消"), onDismiss)
             }
         }
     } else {
@@ -141,16 +142,16 @@ internal fun AddSyncDialog(
         val submit = {
             val endpoint = LanEndpoint.parse(address)
             if (endpoint == null || state.paired.any { it.endpoint == endpoint }) {
-                validation = "请输入有效且尚未配对的设备 IPv4 地址。"
+                validation = desktopText("请输入有效且尚未配对的设备 IPv4 地址。")
             } else if (!state.preparingPair) {
                 validation = null
                 engine.pair(endpoint)
             }
         }
-        SyncDialogSurface("手动连接", onDismiss) {
-            SyncText("输入另一台设备同步页面显示的局域网 IP 地址。", 12, syncSoft)
+        SyncDialogSurface(desktopText("手动连接"), onDismiss) {
+            SyncText(desktopText("输入另一台设备同步页面显示的局域网 IP 地址。"), 12, syncSoft)
             Spacer(Modifier.height(16.dp))
-            SyncText("设备 IP 地址", 12)
+            SyncText(desktopText("设备 IP 地址"), 12)
             Spacer(Modifier.height(6.dp))
             BasicTextField(
                 address,
@@ -167,7 +168,7 @@ internal fun AddSyncDialog(
                             true
                         } else false
                     }
-                    .semantics { contentDescription = "设备 IP 地址" },
+                    .semantics { contentDescription = desktopText("设备 IP 地址") },
                 textStyle = TextStyle(color = palette.ink, fontFamily = bodyFontFamily(), fontSize = 13.sp),
                 cursorBrush = SolidColor(palette.primary),
                 singleLine = true,
@@ -184,18 +185,18 @@ internal fun AddSyncDialog(
                 },
             )
             Spacer(Modifier.height(28.dp))
-            val status = validation ?: state.pairIssue?.text() ?: if (state.preparingPair) "正在连接设备…" else ""
+            val status = validation ?: state.pairIssue?.text() ?: if (state.preparingPair) desktopText("正在连接设备…") else ""
             Box(Modifier.heightIn(min = 15.dp)) {
                 SyncText(status, 11, if (state.preparingPair) syncSoft else palette.error)
             }
             Spacer(Modifier.height(14.dp))
             DialogActions {
-                SyncButton("返回", {
+                SyncButton(desktopText("返回"), {
                     engine.cancelPair()
                     onStep(SyncDialog.Discovery)
                 }, height = 35.dp, labelColor = palette.sub)
                 SyncButton(
-                    "连接", submit, enabled = !state.preparingPair, height = 35.dp,
+                    desktopText("连接"), submit, enabled = !state.preparingPair, height = 35.dp,
                     containerColor = Color(0xFFCCCCCC), labelColor = palette.sub,
                 )
             }
@@ -207,10 +208,10 @@ internal fun AddSyncDialog(
 internal fun VerifySyncDialog(prompt: PairingPrompt, onBack: () -> Unit, onConfirm: () -> Unit) {
     var verified by remember(prompt.token) { mutableStateOf(false) }
     val palette = LocalDesktopPalette.current
-    SyncDialogSurface("确认配对", onBack) {
+    SyncDialogSurface(desktopText("确认配对"), onBack) {
         PeerSyncRow(prompt.device.name, prompt.endpoint.toString(), prompt.device.platform)
         Spacer(Modifier.height(15.dp))
-        SyncText("请确认两台设备上显示的配对码一致。", 12, syncSoft)
+        SyncText(desktopText("请确认两台设备上显示的配对码一致。"), 12, syncSoft)
         Spacer(Modifier.height(16.dp))
         Box(
             Modifier.fillMaxWidth().heightIn(min = 88.dp)
@@ -225,7 +226,7 @@ internal fun VerifySyncDialog(prompt: PairingPrompt, onBack: () -> Unit, onConfi
         }
         Spacer(Modifier.height(18.dp))
         if (prompt.confirmed) {
-            SyncText("等待另一台设备确认…", 12, syncSoft)
+            SyncText(desktopText("等待另一台设备确认…"), 12, syncSoft)
         } else {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 22.dp).toggleable(
@@ -242,12 +243,12 @@ internal fun VerifySyncDialog(prompt: PairingPrompt, onBack: () -> Unit, onConfi
                 ) {
                     if (verified) SyncText("✓", 13, palette.onPrimary, FontWeight.Bold)
                 }
-                SyncText("两台设备上的配对码一致")
+                SyncText(desktopText("两台设备上的配对码一致"))
             }
         }
         DialogActions {
-            SyncButton(if (prompt.confirmed) "取消" else "返回", onBack)
-            SyncButton("确认配对", onConfirm, solid = true, enabled = verified && !prompt.confirmed)
+            SyncButton(if (prompt.confirmed) desktopText("取消") else desktopText("返回"), onBack)
+            SyncButton(desktopText("确认配对"), onConfirm, solid = true, enabled = verified && !prompt.confirmed)
         }
     }
 }
@@ -262,11 +263,11 @@ internal fun ManageSyncDialog(
     onConnection: () -> Unit,
 ) {
     if (confirmingRemoval) {
-        SyncDialogSurface("解除配对", onDismiss) {
-            SyncText("解除与「${peer.device.name}」的配对？两台设备已有记录均保留，之后可重新配对。", 12, syncSoft)
+        SyncDialogSurface(desktopText("解除配对"), onDismiss) {
+            SyncText(desktopText("解除与「{0}」的配对？两台设备已有记录均保留，之后可重新配对。", peer.device.name), 12, syncSoft)
             DialogActions {
-                SyncButton("取消", onDismiss)
-                SyncButton("解除配对", onRemove, danger = true)
+                SyncButton(desktopText("取消"), onDismiss)
+                SyncButton(desktopText("解除配对"), onRemove, danger = true)
             }
         }
     } else {
@@ -275,12 +276,12 @@ internal fun ManageSyncDialog(
             Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SyncButton(
-                    if (operation.isOnline()) "断开连接" else "重新连接",
+                    if (operation.isOnline()) desktopText("断开连接") else desktopText("重新连接"),
                     onConnection, Modifier.fillMaxWidth(), enabled = operation != LanOperation.Connecting,
                     outlined = false, horizontal = 12.dp, height = 42.dp, alignment = Alignment.CenterStart,
                 )
                 SyncButton(
-                    "解除配对", onRemove, Modifier.fillMaxWidth(), outlined = false, danger = true,
+                    desktopText("解除配对"), onRemove, Modifier.fillMaxWidth(), outlined = false, danger = true,
                     horizontal = 12.dp, height = 42.dp, alignment = Alignment.CenterStart,
                 )
             }
@@ -302,7 +303,7 @@ private fun SyncDialogSurface(title: String, dismiss: () -> Unit, content: @Comp
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SyncText(title, 20, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), lines = 1)
-                    SyncButton("×", dismiss, outlined = false, caption = "关闭", height = 30.dp, horizontal = 7.dp, textSize = 20)
+                    SyncButton("×", dismiss, outlined = false, caption = desktopText("关闭"), height = 30.dp, horizontal = 7.dp, textSize = 20)
                 }
                 Spacer(Modifier.height(16.dp))
                 content()

@@ -25,6 +25,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcutAction
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.desktop.displayName
@@ -73,10 +74,10 @@ internal fun ShortcutSetting(
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DText(if (global) "设置全局快捷键 · ${action.displayName}" else "设置快捷键 · ${action.displayName}", 17, weight = FontWeight.SemiBold)
-            DText("按下新快捷键，或在下方输入组合，例如 Ctrl+Alt+F9。", 12, softText)
+            DText(if (global) desktopText("设置全局快捷键 · {0}", action.displayName) else desktopText("设置快捷键 · {0}", action.displayName), 17, weight = FontWeight.SemiBold)
+            DText(desktopText("按下新快捷键，或在下方输入组合，例如 Ctrl+Alt+F9。"), 12, softText)
             DText(
-                "按键捕获", 12,
+                desktopText("按键捕获"), 12,
                 modifier = Modifier.fillMaxWidth().focusRequester(capture)
                     .onPreviewKeyEvent { event ->
                         val shortcut = event.toDesktopShortcut()
@@ -100,19 +101,19 @@ internal fun ShortcutSetting(
                         true
                     }.focusable().border(1.dp, palette.primary, ControlShape).padding(10.dp),
             )
-            DInput("快捷键组合", entry, { entry = it; error = null }, Modifier.fillMaxWidth())
+            DInput(desktopText("快捷键组合"), entry, { entry = it; error = null }, Modifier.fillMaxWidth())
             error?.let { DText(it, 12, palette.error) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.End)) {
-                DButton("恢复默认", {
+                DButton(desktopText("恢复默认"), {
                     entry = default.displayText()
                     error = null
                     capture.requestFocus()
                 }, enabled = !busy)
-                DButton("取消", { editing = false }, enabled = !busy)
-                DButton("保存", save@{
+                DButton(desktopText("取消"), { editing = false }, enabled = !busy)
+                DButton(desktopText("保存"), save@{
                     val chosen = parseDesktopShortcut(entry)
                     if (chosen == null) {
-                        error = "请输入有效的快捷键，例如 Ctrl+Alt+F9。"
+                        error = desktopText("请输入有效的快捷键，例如 Ctrl+Alt+F9。")
                         return@save
                     }
                     busy = true

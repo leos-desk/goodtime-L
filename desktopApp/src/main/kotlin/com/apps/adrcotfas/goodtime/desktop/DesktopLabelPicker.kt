@@ -2,9 +2,11 @@
 package com.apps.adrcotfas.goodtime.desktop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.defaultScrollbarStyle
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,8 +26,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -114,7 +120,6 @@ internal fun DesktopLabelPicker(
     var expanded by remember { mutableStateOf(false) }
     if (expanded && onExpandedChange != null) {
         DisposableEffect(Unit) {
-            onExpandedChange(true)
             onDispose { onExpandedChange(false) }
         }
     }
@@ -123,7 +128,10 @@ internal fun DesktopLabelPicker(
     val window = LocalWindowInfo.current.containerSize
 
     Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }) {
-        trigger { expanded = true }
+        trigger {
+            expanded = true
+            onExpandedChange?.invoke(true)
+        }
         if (expanded) {
             val above = placement == LabelPickerPlacement.AboveCentered
             val geometry = with(density) {
@@ -136,12 +144,14 @@ internal fun DesktopLabelPicker(
                 val usable = if (above) before else maxOf(before, after)
                 with(density) { usable.coerceAtLeast(1).toDp() }
             } else 360.dp
+            val searchable = activeCount > 8
             val safeHeight = when {
                 placement.outside && clearHeightAbove != Dp.Unspecified -> clearHeightAbove.coerceAtLeast(1.dp)
-                above && clearHeightAbove != Dp.Unspecified -> minOf(viewportHeight, clearHeightAbove.coerceAtLeast(1.dp))
+                above && clearHeightAbove != Dp.Unspecified -> timerLabelPickerHeight(
+                    viewportHeight, clearHeightAbove, searchable, onCreate != null,
+                )
                 else -> viewportHeight
             }
-            val searchable = activeCount > 8
             val dismiss = { expanded = false }
             val availableWidth = with(density) {
                 (window.width - geometry.inset * 2).coerceAtLeast(0).toDp()
@@ -191,7 +201,7 @@ private fun MiniLabelPickerWindow(
     DialogWindow(
         onCloseRequest = dismiss,
         state = state,
-        title = "Goodtime-L · 标签选择",
+        title = desktopText("Goodtime-L · 标签选择"),
         decoration = WindowDecoration.Undecorated(),
         transparent = true,
         resizable = false,
@@ -259,24 +269,17 @@ private fun LabelPickerContent(
     val style = TextStyle(color = palette.ink, fontFamily = bodyFontFamily(), fontSize = 13.sp)
     val menuShape = RoundedCornerShape(8.dp)
     val focus = remember { FocusRequester() }
-    val contentLimit = (heightLimit - 12.dp).coerceAtLeast(0.dp)
-    val searchHeight = if (searchable) 41.dp else 0.dp
-    val createHeight = if (onCreate != null) 41.dp else 0.dp
+    val contentLimit = (heightLimit - pickerPadding * 2).coerceAtLeast(0.dp)
+    val searchHeight = if (searchable) pickerSectionHeight else 0.dp
+    val createHeight = if (onCreate != null) pickerSectionHeight else 0.dp
     val normalListHeight = roundedPickerListHeight((contentLimit - searchHeight - createHeight).coerceAtLeast(0.dp))
     val compactViewport = normalListHeight == 0.dp
-    val compactListHeight = if (searchable && contentLimit >= searchHeight) {
-        val rows = roundedPickerListHeight((contentLimit - searchHeight - 2.dp).coerceAtLeast(0.dp))
-        searchHeight + if (rows == 0.dp) 0.dp else rows + 2.dp
-    } else {
-        roundedPickerListHeight(contentLimit).takeIf { it > 0.dp } ?: contentLimit
-    }
     var query by remember { mutableStateOf("") }
     val visible = remember(options, query) {
         val term = query.trim()
         options.filter { it.key == null || it.title.contains(term, ignoreCase = true) }
     }
     val list = rememberLazyListState()
-    val rowSnap = rememberSnapFlingBehavior(list, SnapPosition.Start)
     var highlighted by remember(visible) {
         mutableIntStateOf(visible.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0))
     }
@@ -313,7 +316,7 @@ private fun LabelPickerContent(
         if (onCreate != null) {
             PickerSeparator()
             PickerRow(
-                "新建标签", null, false, usingKeys && highlighted == visible.size,
+                desktopText("新建标签"), null, false, usingKeys && highlighted == visible.size,
                 selectedFill, style.copy(color = palette.primary), prefix = "+", action = onCreate,
             )
         }
@@ -342,15 +345,10 @@ private fun LabelPickerContent(
                 }
             }
             .then(if (searchable) Modifier else Modifier.focusRequester(focus).focusable())
-            .padding(6.dp),
+            .padding(pickerPadding),
     ) {
         if (compactViewport) {
-            LazyColumn(
-                Modifier.heightIn(max = compactListHeight),
-                state = list,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                flingBehavior = rowSnap,
-            ) {
+            LabelPickerList(list, Modifier.heightIn(max = contentLimit)) {
                 if (searchable) item { PickerSearch(query, changeQuery, focus, style) }
                 if (visible.isEmpty()) item { EmptyTagSearch(style) }
                 itemsIndexed(visible, key = { _, option -> option.key ?: "" }) { index, option -> rows(index, option) }
@@ -361,12 +359,7 @@ private fun LabelPickerContent(
             if (visible.isEmpty()) {
                 EmptyTagSearch(style)
             } else {
-                LazyColumn(
-                    Modifier.weight(1f, fill = false).heightIn(max = normalListHeight),
-                    state = list,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    flingBehavior = rowSnap,
-                ) {
+                LabelPickerList(list, Modifier.weight(1f, fill = false).heightIn(max = normalListHeight)) {
                     itemsIndexed(visible, key = { _, option -> option.key ?: "" }) { index, option -> rows(index, option) }
                 }
             }
@@ -375,9 +368,49 @@ private fun LabelPickerContent(
     }
 }
 
+@Composable
+private fun LabelPickerList(list: LazyListState, modifier: Modifier, content: LazyListScope.() -> Unit) {
+    val scrollable = list.canScrollForward || list.canScrollBackward
+    Box(modifier) {
+        LazyColumn(
+            Modifier.fillMaxWidth().padding(end = if (scrollable) 8.dp else 0.dp),
+            state = list,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Start),
+            content = content,
+        )
+        if (scrollable) {
+            val palette = LocalDesktopPalette.current
+            Box(Modifier.matchParentSize()) {
+                VerticalScrollbar(
+                    rememberScrollbarAdapter(list),
+                    Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                    style = defaultScrollbarStyle().copy(
+                        thickness = 6.dp,
+                        unhoverColor = palette.sub.copy(alpha = .55f),
+                        hoverColor = palette.sub,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+private val pickerPadding = 6.dp
+private val pickerRowHeight = 32.dp
+private val pickerSectionHeight = pickerRowHeight + 9.dp
+
+internal fun timerLabelPickerHeight(viewport: Dp, clearAboveDigits: Dp, searchable: Boolean, hasCreateRow: Boolean): Dp {
+    var minimum = pickerPadding * 2 + pickerRowHeight
+    if (searchable) minimum += pickerSectionHeight
+    if (hasCreateRow) minimum += pickerSectionHeight
+    return minOf(viewport, maxOf(clearAboveDigits, minimum))
+}
+
 private fun roundedPickerListHeight(available: Dp): Dp {
-    val rows = ((available.value + 2f) / 34f).toInt()
-    return if (rows == 0) 0.dp else (rows * 34 - 2).dp
+    val rowAndGap = pickerRowHeight.value + 2f
+    val rows = ((available.value + 2f) / rowAndGap).toInt()
+    return if (rows == 0) 0.dp else (rows * rowAndGap - 2f).dp
 }
 
 @Composable
@@ -392,17 +425,17 @@ private fun PickerSearch(
     BasicTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().height(32.dp)
+        modifier = Modifier.fillMaxWidth().height(pickerRowHeight)
             .focusRequester(focus)
             .clip(shape).background(palette.background)
             .border(1.dp, palette.border, shape)
-            .semantics { contentDescription = "搜索标签" },
+            .semantics { contentDescription = desktopText("搜索标签") },
         singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(palette.primary),
         decorationBox = { field ->
             Box(Modifier.fillMaxWidth().padding(horizontal = 9.dp), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) Text("搜索标签", style = style.copy(color = palette.sub))
+                if (query.isEmpty()) Text(desktopText("搜索标签"), style = style.copy(color = palette.sub))
                 field()
             }
         },
@@ -413,8 +446,8 @@ private fun PickerSearch(
 @Composable
 private fun EmptyTagSearch(style: TextStyle) {
     val palette = LocalDesktopPalette.current
-    Box(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 9.dp), contentAlignment = Alignment.CenterStart) {
-        Text("没有匹配的标签", style = style.copy(color = palette.sub))
+    Box(Modifier.fillMaxWidth().height(pickerRowHeight).padding(horizontal = 9.dp), contentAlignment = Alignment.CenterStart) {
+        Text(desktopText("没有匹配的标签"), style = style.copy(color = palette.sub))
     }
 }
 
@@ -440,7 +473,7 @@ private fun PickerRow(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     Row(
-        Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(5.dp))
+        Modifier.fillMaxWidth().height(pickerRowHeight).clip(RoundedCornerShape(5.dp))
             .background(when {
                 chosen -> selectedFill
                 hovered || highlighted -> palette.control

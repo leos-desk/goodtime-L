@@ -31,6 +31,7 @@ import com.apps.adrcotfas.goodtime.bl.Event
 import com.apps.adrcotfas.goodtime.bl.EventListener
 import com.apps.adrcotfas.goodtime.bl.isBreak
 import com.apps.adrcotfas.goodtime.bl.isRunning
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.desktopDefaults
 import com.apps.adrcotfas.goodtime.desktop.desktopPalette
@@ -115,8 +116,8 @@ internal fun DesktopPlatformServices(app: DesktopAppScope, windows: FocusWindows
             val finished = alert.session
             val current = app.services.settings.settings.first()
             val isBreak = finished.type.isBreak
-            val title = if (isBreak) "休息结束" else "专注结束"
-            val text = if (isBreak) "开始下一轮专注。" else "本轮专注已结束。"
+            val title = if (isBreak) desktopText("休息结束") else desktopText("专注结束")
+            val text = if (isBreak) desktopText("开始下一轮专注。") else desktopText("本轮专注已结束。")
             tray?.displayMessage("Goodtime-L · " + title, text, TrayIcon.MessageType.NONE)
             val sound = if (isBreak) current.breakFinishedSound else current.workFinishedSound
             try {
@@ -149,7 +150,7 @@ internal fun DesktopPlatformServices(app: DesktopAppScope, windows: FocusWindows
             val secondsLate = now.toLocalTime().toSecondOfDay() - reminder.secondOfDay
             if (now.dayOfWeek.value in reminder.days && secondsLate in 0..59 && now.toLocalDate() != lastReminder) {
                 lastReminder = now.toLocalDate()
-                icon.displayMessage("Goodtime-L · 专注提醒", "到预定的专注时间了。", TrayIcon.MessageType.NONE)
+                icon.displayMessage(desktopText("Goodtime-L · 专注提醒"), desktopText("到预定的专注时间了。"), TrayIcon.MessageType.NONE)
             }
             delay(10_000)
         }

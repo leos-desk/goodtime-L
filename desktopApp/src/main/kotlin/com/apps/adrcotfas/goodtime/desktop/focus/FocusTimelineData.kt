@@ -21,6 +21,8 @@ package com.apps.adrcotfas.goodtime.desktop.focus
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.desktop.DesktopServices
+import com.apps.adrcotfas.goodtime.main.FocusTimelineGradient
+import com.apps.adrcotfas.goodtime.main.focusTimelineGradients
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +53,7 @@ internal data class DesktopFocusRecord(
     val pauseMillis: Long,
     val pausePositionUnknown: Boolean,
     val spans: List<DesktopFocusSpan>,
+    val gradients: Map<Long, FocusTimelineGradient> = emptyMap(),
 )
 
 internal data class DesktopFocusTimeline(
@@ -84,10 +87,12 @@ internal fun desktopFocusTimeline(services: DesktopServices, workdayStart: Int):
     }.distinctUntilChanged().flatMapLatest { day ->
         combine(services.localData.selectSessionsAfter(day.start), services.localData.selectAllLabels()) { sessions, labels ->
             val colors = labels.associate { it.name to it.colorIndex }
+            val gradients = focusTimelineGradients(sessions, day.start, day.end)
             DesktopFocusTimeline(
                 day,
                 sessions.mapNotNull { session ->
                     projectFocusRecord(day, session, colors[session.label] ?: Label.DEFAULT_LABEL_COLOR_INDEX)
+                        ?.copy(gradients = gradients[session.id].orEmpty())
                 }.sortedBy { it.start },
             )
         }

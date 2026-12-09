@@ -105,6 +105,8 @@ fun MainTimerView(
     onToggle: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onBreakBudgetClick: (() -> Unit)? = null,
+    pauseDuration: (() -> Long)? = null,
+    compactPause: Boolean = false,
 ) {
     val label = domainLabel.label
     val labelColorIndex = label.colorIndex
@@ -129,7 +131,7 @@ fun MainTimerView(
             streak = timerUiState.longBreakData.streak,
             sessionsBeforeLongBreak = timerUiState.sessionsBeforeLongBreak,
             breakBudget = timerUiState.breakBudgetMinutes,
-            showStatus = timerStyle.showStatus,
+            showStatus = timerStyle.showStatus && (!timerUiState.isPaused || pauseDuration == null),
             showStreak = timerStyle.showStreak,
             showBreakBudget = timerStyle.showBreakBudget && domainLabel.profile.isBreakEnabled && !timerUiState.isBreak,
             onBreakBudgetClick = onBreakBudgetClick,
@@ -141,6 +143,7 @@ fun MainTimerView(
             isPaused = timerUiState.isPaused,
             timerStyle = timerStyle,
             millis = displayTime,
+            steadyPause = pauseDuration != null,
             color = if (isBreak) breakColor else labelColor,
             onClick = {
                 onToggle?.let {
@@ -154,7 +157,11 @@ fun MainTimerView(
             onLongClick = onLongClick,
         )
 
-        Spacer(modifier = Modifier.height(statusStripHeight()))
+        Box(Modifier.height(statusStripHeight()), contentAlignment = Alignment.Center) {
+            if (timerUiState.isPaused && pauseDuration != null) {
+                PauseDurationText(pauseDuration, compact = compactPause)
+            }
+        }
     }
 }
 
@@ -439,6 +446,7 @@ fun TimerTextView(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     fontSize: TextUnit = timerStyle.inUseFontSize().em,
+    steadyPause: Boolean = false,
 ) {
     val fontMap = timerFontRobotoMap()
     val scale by animateFloatAsState(
@@ -448,8 +456,10 @@ fun TimerTextView(
     )
 
     val alpha = remember { Animatable(1f) }
-    LaunchedEffect(isPaused) {
-        if (isPaused) {
+    LaunchedEffect(isPaused, steadyPause) {
+        if (isPaused && steadyPause) {
+            alpha.animateTo(targetValue = 0.62f, animationSpec = tween(180))
+        } else if (isPaused) {
             delay(200.milliseconds)
             alpha.animateTo(
                 targetValue = 0.3f,

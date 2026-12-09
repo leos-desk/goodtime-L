@@ -228,6 +228,7 @@ fun ComponentActivity.enterPipIfNeeded(timerViewModel: TimerViewModel) {
 fun PipTimerScreen(viewModel: TimerViewModel) {
     val timerUiState by viewModel.timerUiState.collectAsStateWithLifecycle()
     val displayTime by viewModel.displayTime.collectAsStateWithLifecycle()
+    val pauseDuration = viewModel.pauseDuration.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val idleTime by viewModel.idleTime.collectAsStateWithLifecycle()
 
@@ -270,6 +271,8 @@ fun PipTimerScreen(viewModel: TimerViewModel) {
                         gestureModifier = Modifier,
                         timerUiState = timerUiState,
                         displayTime = { displayTime },
+                        pauseDuration = { pauseDuration.value },
+                        compactPause = true,
                         timerStyle = timerStyle,
                         domainLabel = timerUiState.label,
                         onStart = {},

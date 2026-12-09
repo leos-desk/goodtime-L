@@ -20,10 +20,10 @@ import java.awt.event.KeyEvent as AwtKey
 
 internal val DesktopShortcutAction.displayName: String
     get() = when (this) {
-        DesktopShortcutAction.ToggleTimer -> "开始 / 暂停"
-        DesktopShortcutAction.ToggleMini -> "迷你窗口"
-        DesktopShortcutAction.ToggleFull -> "全屏专注"
-        DesktopShortcutAction.RestoreStandard -> "恢复标准窗口"
+        DesktopShortcutAction.ToggleTimer -> desktopText("开始 / 暂停")
+        DesktopShortcutAction.ToggleMini -> desktopText("迷你窗口")
+        DesktopShortcutAction.ToggleFull -> desktopText("全屏专注")
+        DesktopShortcutAction.RestoreStandard -> desktopText("恢复标准窗口")
     }
 
 internal fun KeyEvent.toDesktopShortcut() =
@@ -117,8 +117,8 @@ internal fun shortcutConflict(
                 (supportsGlobalShortcuts && preferences.globalShortcutsEnabled && preferences.globalShortcut(other) == shortcut)
         }
     }
-    if (duplicate != null) return "快捷键已分配给 Goodtime-L 的「${duplicate.displayName}」。"
-    val key = shortcut.windowsKey() ?: return "请选择字母、数字、方向键或功能键。"
+    if (duplicate != null) return desktopText("快捷键已分配给 Goodtime-L 的「{0}」。", duplicate.displayName)
+    val key = shortcut.windowsKey() ?: return desktopText("请选择字母、数字、方向键或功能键。")
     val constraint = shortcutConstraint(shortcut, global)
     if (constraint != null || !supportsGlobalShortcuts) return constraint
 
@@ -134,36 +134,36 @@ internal fun shortcutConflict(
             hotkeyRegistrationError(Native.getLastError())
         }
     } catch (_: LinkageError) {
-        "无法调用 Windows 快捷键检查，请重试。"
+        desktopText("无法调用 Windows 快捷键检查，请重试。")
     }
 }
 
 internal fun shortcutConstraint(shortcut: DesktopShortcut, global: Boolean): String? {
     val key = shortcut.key
     val systemShortcut = when {
-        shortcut.win -> "Windows 键组合"
-        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_TAB -> "切换应用"
-        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_ESCAPE -> "切换窗口"
-        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_F4 -> "关闭窗口"
-        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_SPACE -> "窗口系统菜单"
-        shortcut.ctrl && !shortcut.alt && key == AwtKey.VK_ESCAPE -> "打开开始菜单"
-        shortcut.ctrl && shortcut.alt && key == AwtKey.VK_DELETE -> "Windows 安全选项"
-        shortcut.ctrl && shortcut.shift && key == AwtKey.VK_ESCAPE -> "任务管理器"
-        global && key == AwtKey.VK_F12 -> "调试器保留键"
+        shortcut.win -> desktopText("Windows 键组合")
+        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_TAB -> desktopText("切换应用")
+        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_ESCAPE -> desktopText("切换窗口")
+        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_F4 -> desktopText("关闭窗口")
+        shortcut.alt && !shortcut.ctrl && key == AwtKey.VK_SPACE -> desktopText("窗口系统菜单")
+        shortcut.ctrl && !shortcut.alt && key == AwtKey.VK_ESCAPE -> desktopText("打开开始菜单")
+        shortcut.ctrl && shortcut.alt && key == AwtKey.VK_DELETE -> desktopText("Windows 安全选项")
+        shortcut.ctrl && shortcut.shift && key == AwtKey.VK_ESCAPE -> desktopText("任务管理器")
+        global && key == AwtKey.VK_F12 -> desktopText("调试器保留键")
         else -> null
     }
-    if (supportsGlobalShortcuts && systemShortcut != null) return "快捷键由 Windows 使用（$systemShortcut）。"
-    if (key == AwtKey.VK_TAB && !shortcut.alt && !shortcut.ctrl) return "快捷键用于焦点导航。"
+    if (supportsGlobalShortcuts && systemShortcut != null) return desktopText("快捷键由 Windows 使用（{0}）。", systemShortcut)
+    if (key == AwtKey.VK_TAB && !shortcut.alt && !shortcut.ctrl) return desktopText("快捷键用于焦点导航。")
     val functionKey = key in AwtKey.VK_F1..AwtKey.VK_F12 || key in AwtKey.VK_F13..AwtKey.VK_F24
     if (global && !functionKey && !shortcut.ctrl && !shortcut.alt) {
-        return "请使用带 Ctrl 或 Alt 的组合，或单独使用功能键。"
+        return desktopText("请使用带 Ctrl 或 Alt 的组合，或单独使用功能键。")
     }
     return null
 }
 
 internal fun hotkeyRegistrationError(code: Int): String =
     if (code == WinError.ERROR_HOTKEY_ALREADY_REGISTERED) {
-        "已被 Windows 或其他应用占用，系统未提供占用者名称。"
+        desktopText("已被 Windows 或其他应用占用，系统未提供占用者名称。")
     } else {
-        "Windows 无法注册该快捷键（错误 $code）。"
+        desktopText("Windows 无法注册该快捷键（错误 {0}）。", code)
     }

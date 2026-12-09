@@ -1,2 +1,2 @@
-c23083aadd44d1c5ce481c1a2bf1cbe31f07393bc8f5fe691abbe53eb55b16b7  Goodtime-L-3.3.26.msi
-16551dc1249f284fa2ceefc3f55e9dec918588c54022aff507245bca51e34732  Goodtime-L-3.3.22-Android-LAN.apk
+1680c7ad29921041dbb2ca4b939ade91bad41e56e715548fee8aff1a2eb50707  Goodtime-L-3.3.28.msi
+3e3471d9e23dbec19002b0332340789efbbf77c04b8d2dadd8ac92e57de9825c  Goodtime-L-3.3.28-Android-LAN.apk

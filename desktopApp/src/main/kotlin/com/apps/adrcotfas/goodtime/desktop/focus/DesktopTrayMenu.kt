@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.apps.adrcotfas.goodtime.desktop.focus
 
+import com.apps.adrcotfas.goodtime.desktop.desktopText
+
 import androidx.compose.ui.graphics.toArgb
 import com.apps.adrcotfas.goodtime.desktop.DesktopPalette
 import java.awt.BasicStroke
@@ -60,7 +62,7 @@ internal class DesktopTrayMenu(
             if (round) background = Color(0, 0, 0, 0)
         }
 
-        val labels = items.map { it.first }
+        val labels = items.map { desktopText(it.first) }
         val installed = GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames.toSet()
         val font = listOf("Microsoft YaHei UI", "Microsoft YaHei", "SimSun", Font.DIALOG)
             .filter { it in installed || it == Font.DIALOG }

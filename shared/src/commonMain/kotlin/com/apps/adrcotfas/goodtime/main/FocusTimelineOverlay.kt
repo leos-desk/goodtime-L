@@ -63,6 +63,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -126,6 +128,7 @@ internal fun FocusTimelineOverlay(
     }
 
     val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val segmentColors = segments.map { MaterialTheme.getLabelColor(it.colorIndex) }
     val pauseColors = timeline.pauseGaps.map { MaterialTheme.getLabelColor(it.colorIndex) }
     val defaultLabelName = stringResource(Res.string.labels_default_label_name)
@@ -210,7 +213,7 @@ internal fun FocusTimelineOverlay(
                     return@forEachIndexed
                 }
                 drawLine(
-                    color = labelColor,
+                    brush = segment.gradient?.brush(labelColor, dark, startY, endY) ?: SolidColor(labelColor),
                     start = Offset(x, startY),
                     end = Offset(x, endY),
                     strokeWidth = width,

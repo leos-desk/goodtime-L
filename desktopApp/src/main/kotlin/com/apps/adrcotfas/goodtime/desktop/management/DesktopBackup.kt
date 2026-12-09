@@ -32,6 +32,7 @@ import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.settings.BackupSettings
 import com.apps.adrcotfas.goodtime.data.settings.select
 import com.apps.adrcotfas.goodtime.data.settings.updateBackupSettings
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopServices
 import com.apps.adrcotfas.goodtime.di.DB_PATH_KEY
 import com.apps.adrcotfas.goodtime.di.IO_SCOPE
@@ -134,7 +135,7 @@ internal class DesktopBackup(private val services: DesktopServices) {
             throw cancelled
         } catch (failure: Exception) {
             log.e(failure) { "Automatic backup failed" }
-            autoStatus.value = "自动备份失败，请检查备份位置和写入权限。"
+            autoStatus.value = desktopText("自动备份失败，请检查备份位置和写入权限。")
         }
     }
 
@@ -275,20 +276,20 @@ private fun publish(source: Path, destination: Path) {
 internal object DesktopBackupDialogs {
     suspend fun folder(owner: Frame, initial: Path): Path? = withContext(Dispatchers.Swing) {
         val browser = JFileChooser(initial.toFile().takeIf(File::isDirectory) ?: initial.parent?.toFile()).apply {
-            dialogTitle = "选择备份位置"
+            dialogTitle = desktopText("选择备份位置")
             fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
         }
         if (browser.showOpenDialog(owner) == JFileChooser.APPROVE_OPTION) browser.selectedFile.toPath() else null
     }
 
     suspend fun save(owner: Frame, suggested: String, type: BackupType): Path? =
-        file(owner, "导出", FileDialog.SAVE, suggested)?.let {
+        file(owner, desktopText("导出"), FileDialog.SAVE, suggested)?.let {
             val extension = DesktopBackup.extension(type)
             if (it.name.endsWith(extension, ignoreCase = true)) it else it.resolveSibling(it.name + extension)
         }
 
     suspend fun open(owner: Frame, initial: Path? = null): Path? =
-        file(owner, "选择备份文件", FileDialog.LOAD, "*.db;*.sqlite;*.sqlite3", initial)
+        file(owner, desktopText("选择备份文件"), FileDialog.LOAD, "*.db;*.sqlite;*.sqlite3", initial)
 
     private suspend fun file(owner: Frame, title: String, mode: Int, suggestion: String, initial: Path? = null): Path? =
         withContext(Dispatchers.Swing) {

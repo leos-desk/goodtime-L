@@ -38,6 +38,12 @@ enum class UltraMiniStyle { Matte, Transparent }
 enum class UltraMiniTone { LightDigits, DarkDigits }
 
 @Serializable
+enum class DesktopLanguage { System, SimplifiedChinese, English }
+
+@Serializable
+enum class DesktopTimerWindowSwitch { Off, Mini, UltraMini }
+
+@Serializable
 data class DesktopShortcut(
     val key: Int,
     val ctrl: Boolean = false,
@@ -76,6 +82,9 @@ data class DesktopWindowPreferences(
     val shortcuts: Map<DesktopShortcutAction, DesktopShortcut> = emptyMap(),
     val globalShortcutsEnabled: Boolean = true,
     val globalShortcuts: Map<DesktopShortcutAction, DesktopShortcut> = emptyMap(),
+    val language: DesktopLanguage = DesktopLanguage.System,
+    val standardAlwaysOnTop: Boolean = false,
+    val timerWindowSwitch: DesktopTimerWindowSwitch = DesktopTimerWindowSwitch.Off,
 ) {
     fun shortcut(action: DesktopShortcutAction): DesktopShortcut = shortcuts[action] ?: action.defaultShortcut
 

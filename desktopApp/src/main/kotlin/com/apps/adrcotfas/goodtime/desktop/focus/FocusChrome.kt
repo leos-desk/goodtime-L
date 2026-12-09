@@ -67,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -109,6 +110,7 @@ import androidx.compose.ui.window.WindowScope
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcut
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcutAction
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.globalShortcutLocalConflict
 import com.apps.adrcotfas.goodtime.desktop.supportsGlobalShortcuts
@@ -138,6 +140,7 @@ import goodtime_productivity.shared.generated.resources.stats_title
 import goodtime_productivity.shared.generated.resources.stats_timeline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -310,7 +313,7 @@ internal fun FocusChrome(scope: DesktopWindowScope, content: @Composable () -> U
         requester.requestFocus()
         if (mode == FocusWindowMode.Standard) {
             delay(160)
-            releaseDesktopFullscreenTopmost(peer)
+            if (!scope.app.windowState.alwaysOnTop) releaseDesktopFullscreenTopmost(peer)
         }
     }
 
@@ -409,7 +412,7 @@ private fun StandardFocusChrome(
             Box(Modifier.fillMaxSize().clipToBounds()) {
                 CompositionLocalProvider(LocalDesktopRailWidth provides railWidth) {
                     if (minimal) {
-                        FocusHomeReveal { showHomeControls ->
+                        FocusHomeReveal(keepLabelVisible = scope.app.focusLabelPickerOpen) { showHomeControls ->
                             content()
                             FocusMenu(scope, railWidth, compact, background, true, showHomeControls)
                         }
@@ -424,7 +427,11 @@ private fun StandardFocusChrome(
 }
 
 @Composable
-internal fun FocusHomeReveal(modifier: Modifier = Modifier, content: @Composable (Boolean) -> Unit) {
+internal fun FocusHomeReveal(
+    modifier: Modifier = Modifier,
+    keepLabelVisible: Boolean = false,
+    content: @Composable (Boolean) -> Unit,
+) {
     var revealRequest by remember { mutableIntStateOf(0) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(revealRequest) {
@@ -440,7 +447,7 @@ internal fun FocusHomeReveal(modifier: Modifier = Modifier, content: @Composable
                 revealRequest++
             }
         })
-        CompositionLocalProvider(LocalFocusLabelVisible provides visible) { content(visible) }
+        CompositionLocalProvider(LocalFocusLabelVisible provides (visible || keepLabelVisible)) { content(visible) }
     }
 }
 
@@ -449,6 +456,7 @@ private fun FocusTitleBar(scope: DesktopWindowScope, windows: FocusWindows) {
     val palette = LocalDesktopPalette.current
     val window = scope.nativeWindow
     val state = scope.app.windowState.placement
+    val coroutine = rememberCoroutineScope()
     val maximized = state.placement == WindowPlacement.Maximized
     val changeMaximized = {
         state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
@@ -485,19 +493,23 @@ private fun FocusTitleBar(scope: DesktopWindowScope, windows: FocusWindows) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                 if (scope.app.navigator.page == DesktopPage.Focus && windows.canRestoreDefaultSize) {
-                    TitleButton("恢复默认窗口大小", FocusSymbol.Reset, 40.dp, 16.dp, action = windows::restoreDefaultSize)
+                    TitleButton(desktopText("恢复默认窗口大小"), FocusSymbol.Reset, 40.dp, 16.dp, action = windows::restoreDefaultSize)
                 }
-                TitleButton("迷你窗口", FocusSymbol.Mini, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Mini) }
-                TitleButton("全屏专注模式", FocusSymbol.Full, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Full) }
-                TitleButton("最小化", FocusSymbol.Minimize, 36.dp, 12.dp) { state.isMinimized = true }
+                val pinned = windows.preferences.standardAlwaysOnTop
+                TitleButton(desktopText("窗口置顶"), if (pinned) FocusSymbol.Pinned else FocusSymbol.Pin, 40.dp, 16.dp, checked = pinned) {
+                    coroutine.launch { windows.toggleStandardPinned() }
+                }
+                TitleButton(desktopText("迷你窗口"), FocusSymbol.Mini, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Mini) }
+                TitleButton(desktopText("全屏专注模式"), FocusSymbol.Full, 40.dp, 16.dp) { windows.changeMode(FocusWindowMode.Full) }
+                TitleButton(desktopText("最小化"), FocusSymbol.Minimize, 36.dp, 12.dp) { state.isMinimized = true }
                 TitleButton(
-                    if (maximized) "恢复窗口" else "最大化",
+                    if (maximized) desktopText("恢复窗口") else desktopText("最大化"),
                     if (maximized) FocusSymbol.Restore else FocusSymbol.Maximize,
                     36.dp,
                     12.dp,
                     action = changeMaximized,
                 )
-                TitleButton("关闭", FocusSymbol.Close, 36.dp, 12.dp, action = scope.app::requestClose)
+                TitleButton(desktopText("关闭"), FocusSymbol.Close, 36.dp, 12.dp, action = scope.app::requestClose)
             }
         }
     }
@@ -510,6 +522,7 @@ private fun TitleButton(
     width: Dp,
     size: Dp,
     enabled: Boolean = true,
+    checked: Boolean? = null,
     action: () -> Unit,
 ) {
     val palette = LocalDesktopPalette.current
@@ -517,12 +530,13 @@ private fun TitleButton(
     FocusButton(
         name, symbol, Modifier.size(width, 32.dp), chromeCorners,
         background = Color.Transparent,
-        foreground = palette.sub.copy(alpha = if (systemButton) 0.65f else 1f),
+        foreground = if (checked == true) palette.primary else palette.sub.copy(alpha = if (systemButton) 0.65f else 1f),
         hoverBackground = palette.control,
         hoverForeground = palette.ink,
         iconSize = size,
         enabled = enabled,
         keyboardFocusOnly = true,
+        checked = checked,
         action = action,
     )
 }
@@ -559,7 +573,7 @@ private fun BoxScope.FocusMenu(
         DesktopMenuItem(DesktopPage.Statistics, stringResource(Res.string.stats_title)),
         DesktopMenuItem(DesktopPage.History, stringResource(Res.string.stats_timeline)),
         DesktopMenuItem(DesktopPage.Management, stringResource(Res.string.labels_title)),
-        DesktopMenuItem(DesktopPage.Sync, "设备同步"),
+        DesktopMenuItem(DesktopPage.Sync, desktopText("设备同步")),
     )
     val settingsMenu = DesktopMenuItem(DesktopPage.Settings, stringResource(Res.string.settings_title))
     val expandedWidth = if (compact) 170.dp else 192.dp
@@ -657,7 +671,7 @@ private fun MenuItem(
             Spacer(
                 Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).size(6.dp).alpha(labelOpacity)
                     .background(if (connected) palette.primary else palette.error, CircleShape)
-                    .semantics { contentDescription = if (connected) "设备已连接" else "设备未连接" },
+                    .semantics { contentDescription = if (connected) desktopText("设备已连接") else desktopText("设备未连接") },
             )
         }
     }

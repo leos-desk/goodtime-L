@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopSyncConnection
 import com.apps.adrcotfas.goodtime.desktop.DesktopSyncStatus
 import com.apps.adrcotfas.goodtime.desktop.DesktopWindowScope
@@ -141,8 +142,8 @@ internal fun SyncFeature(scope: DesktopWindowScope) {
                         bottom = if (compact) 18.dp else 24.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SyncText("设备同步", 26, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    SyncButton("＋ 添加设备", solid = true, onClick = {
+                    SyncText(desktopText("设备同步"), 26, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    SyncButton(desktopText("＋ 添加设备"), solid = true, onClick = {
                         engine.clearIssue()
                         if (state.options.discovery) engine.discoverAgain()
                         dialog = SyncDialog.Discovery
@@ -174,7 +175,7 @@ internal fun SyncFeature(scope: DesktopWindowScope) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SyncIcon(SyncGlyph.Lock, 14.dp)
-                    SyncText("数据仅保存在已配对设备，无须账号或云服务。", 11, syncSoft)
+                    SyncText(desktopText("数据仅保存在已配对设备，无须账号或云服务。"), 11, syncSoft)
                 }
             }
             if (scroll.maxValue > 0) {
@@ -242,12 +243,12 @@ private fun LocalDevice(ip: String?, connectedPeer: Boolean) {
             DeviceIcon(LanPlatform.Windows, large = true)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SyncText("Windows 电脑", 14, weight = FontWeight.SemiBold)
-                    SyncText("本机", 11, syncSoft, modifier = Modifier.padding(start = 6.dp))
+                    SyncText(desktopText("Windows 电脑"), 14, weight = FontWeight.SemiBold)
+                    SyncText(desktopText("本机"), 11, syncSoft, modifier = Modifier.padding(start = 6.dp))
                 }
-                SyncText("局域网同步" + (ip?.let { " · $it" } ?: ""), 11, syncSoft, modifier = Modifier.padding(top = 5.dp))
+                SyncText(desktopText("局域网同步") + (ip?.let { " · $it" } ?: ""), 11, syncSoft, modifier = Modifier.padding(top = 5.dp))
             }
-            SyncStatus(if (connected) "局域网已连接" else "局域网未连接", connected)
+            SyncStatus(if (connected) desktopText("局域网已连接") else desktopText("局域网未连接"), connected)
         }
         SyncDivider()
     }
@@ -257,15 +258,15 @@ private fun LocalDevice(ip: String?, connectedPeer: Boolean) {
 private fun PeerColumn(state: LanViewState, engine: LanSyncEngine, openPeer: (String) -> Unit) {
     val online = state.paired.count { state.operations[it.id].isOnline() }
     val syncing = state.operations.values.any { it == LanOperation.Syncing }
-    SyncHeading("已配对设备", "${state.paired.size} 台 · $online 台在线", trailingSize = 13)
+    SyncHeading(desktopText("已配对设备"), desktopText("{0} 台 · {1} 台在线", state.paired.size, online), trailingSize = 13)
     Spacer(Modifier.height(9.dp))
-    if (state.paired.isEmpty()) EmptySyncRow("暂无已配对设备")
+    if (state.paired.isEmpty()) EmptySyncRow(desktopText("暂无已配对设备"))
     for (peer in state.paired) {
         val operation = state.operations[peer.id]
-        val last = peer.lastSync?.let { "上次同步 ${historyTime(it, includeDate = true)}" } ?: "尚未同步"
+        val last = peer.lastSync?.let { desktopText("上次同步 {0}", historyTime(it, includeDate = true)) } ?: desktopText("尚未同步")
         PeerSyncRow(peer.device.name, "${peer.device.platform} · $last", peer.device.platform) {
             SyncStatus(operation.label(), operation.isOnline())
-            SyncButton("···", { openPeer(peer.id) }, outlined = false, caption = "管理 ${peer.device.name}",
+            SyncButton("···", { openPeer(peer.id) }, outlined = false, caption = desktopText("管理 {0}", peer.device.name),
                 height = 28.dp, horizontal = 7.dp, textSize = 20)
         }
     }
@@ -274,44 +275,44 @@ private fun PeerColumn(state: LanViewState, engine: LanSyncEngine, openPeer: (St
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        SyncButton(if (syncing) "同步中…" else "立即同步", { engine.syncNow() }, enabled = online != 0 && !syncing)
+        SyncButton(if (syncing) desktopText("同步中…") else desktopText("立即同步"), { engine.syncNow() }, enabled = online != 0 && !syncing)
         val message = when {
             state.pairIssue != null -> state.pairIssue.text()
             state.issue != null -> state.issue.text()
-            syncing -> "正在交换变更…"
-            state.action == LanEvent.Paired -> "配对成功"
-            state.action == LanEvent.Synced -> "已同步至最新状态"
-            state.action == LanEvent.Disconnected -> "设备已断开，离线记录仍保留"
-            state.action == LanEvent.Removed -> "已解除配对"
+            syncing -> desktopText("正在交换变更…")
+            state.action == LanEvent.Paired -> desktopText("配对成功")
+            state.action == LanEvent.Synced -> desktopText("已同步至最新状态")
+            state.action == LanEvent.Disconnected -> desktopText("设备已断开，离线记录仍保留")
+            state.action == LanEvent.Removed -> desktopText("已解除配对")
             else -> null
         }
         if (message != null) SyncText(message, 11, syncSoft, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     Spacer(Modifier.height(26.dp))
-    SyncHeading("同步设置")
+    SyncHeading(desktopText("同步设置"))
     Spacer(Modifier.height(9.dp))
-    SyncSetting("自动同步", "设备在线且已连接时自动合并变更", state.options.autoSync) { enabled ->
+    SyncSetting(desktopText("自动同步"), desktopText("设备在线且已连接时自动合并变更"), state.options.autoSync) { enabled ->
         engine.setOptions { it.copy(autoSync = enabled) }
     }
-    SyncSetting("自动重新连接", "重新进入同一局域网时恢复连接", state.options.autoReconnect) { enabled ->
+    SyncSetting(desktopText("自动重新连接"), desktopText("重新进入同一局域网时恢复连接"), state.options.autoReconnect) { enabled ->
         engine.setOptions { it.copy(autoReconnect = enabled) }
     }
-    SyncSetting("局域网发现", "允许附近设备发起配对", state.options.discovery) { enabled ->
+    SyncSetting(desktopText("局域网发现"), desktopText("允许附近设备发起配对"), state.options.discovery) { enabled ->
         engine.setOptions { it.copy(discovery = enabled) }
     }
 }
 
 @Composable
 private fun DetailsColumn(state: LanViewState) {
-    SyncHeading("同步范围", "双向")
+    SyncHeading(desktopText("同步范围"), desktopText("双向"))
     Column(
         Modifier.padding(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp),
     ) {
         for ((name, details) in listOf(
-            "专注与休息记录" to "含暂停时段、备注及修改、删除",
-            "标签" to "名称、颜色、排序及归档状态",
-            "计时方案" to "自定义规则及默认方案",
+            desktopText("专注与休息记录") to desktopText("含暂停时段、备注及修改、删除"),
+            desktopText("标签") to desktopText("名称、颜色、排序及归档状态"),
+            desktopText("计时方案") to desktopText("自定义规则及默认方案"),
         )) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SyncIcon(SyncGlyph.Check, 16.dp, Modifier.padding(top = 1.dp))
@@ -324,9 +325,9 @@ private fun DetailsColumn(state: LanViewState) {
     }
     SyncDivider()
     Spacer(Modifier.height(19.dp))
-    SyncHeading("同步记录")
+    SyncHeading(desktopText("同步记录"))
     Spacer(Modifier.height(9.dp))
-    if (state.log.isEmpty()) EmptySyncRow("暂无同步记录")
+    if (state.log.isEmpty()) EmptySyncRow(desktopText("暂无同步记录"))
     for (entry in state.log.take(3)) LogRow(entry)
 }
 
@@ -340,7 +341,7 @@ private fun LogRow(entry: LanLogEntry) {
                 SyncText(entry.event.title(), 12)
             }
             val description = if (entry.event == LanEvent.Synced) {
-                "${entry.name} · 接收 ${entry.received} 条，发送 ${entry.sent} 条"
+                desktopText("{0} · 接收 {1} 条，发送 {2} 条", entry.name, entry.received, entry.sent)
             } else entry.name
             SyncText(description, 11, syncSoft, modifier = Modifier.padding(top = 4.dp))
         }
@@ -398,41 +399,41 @@ internal fun EmptySyncRow(text: String) {
 internal fun LanOperation?.isOnline() = this == LanOperation.Online || this == LanOperation.Syncing
 
 internal fun LanOperation?.label() = when (this) {
-    LanOperation.Syncing -> "同步中"
-    LanOperation.Online -> "已连接"
-    LanOperation.Connecting -> "正在连接"
-    else -> "离线"
+    LanOperation.Syncing -> desktopText("同步中")
+    LanOperation.Online -> desktopText("已连接")
+    LanOperation.Connecting -> desktopText("正在连接")
+    else -> desktopText("离线")
 }
 
 internal fun LanIssue?.text() = when (this) {
-    LanIssue.Busy -> "设备正忙，请稍后重试。"
-    LanIssue.Rejected -> "配对或连接未获确认。"
-    LanIssue.Expired -> "配对码已失效，请重新配对。"
-    LanIssue.IdentityChanged -> "设备身份校验失败，请核对设备后重新配对。"
-    LanIssue.Discovery -> "查找附近设备失败，可手动连接。"
-    LanIssue.Listener -> "无法监听局域网，请检查端口是否被占用。"
-    LanIssue.Permission -> "当前无法访问局域网。"
-    LanIssue.Unreachable -> "无法连接设备，请检查局域网和 IP 地址。"
-    LanIssue.TrustRevoked -> "另一台设备已解除配对。"
-    LanIssue.SyncFailed -> "同步失败，设备已有记录已保留。"
-    LanIssue.IncompatibleVersion -> "设备的局域网同步版本不兼容，请更新两端应用。"
+    LanIssue.Busy -> desktopText("设备正忙，请稍后重试。")
+    LanIssue.Rejected -> desktopText("配对或连接未获确认。")
+    LanIssue.Expired -> desktopText("配对码已失效，请重新配对。")
+    LanIssue.IdentityChanged -> desktopText("设备身份校验失败，请核对设备后重新配对。")
+    LanIssue.Discovery -> desktopText("查找附近设备失败，可手动连接。")
+    LanIssue.Listener -> desktopText("无法监听局域网，请检查端口是否被占用。")
+    LanIssue.Permission -> desktopText("当前无法访问局域网。")
+    LanIssue.Unreachable -> desktopText("无法连接设备，请检查局域网和 IP 地址。")
+    LanIssue.TrustRevoked -> desktopText("另一台设备已解除配对。")
+    LanIssue.SyncFailed -> desktopText("同步失败，设备已有记录已保留。")
+    LanIssue.IncompatibleVersion -> desktopText("设备的局域网同步版本不兼容，请更新两端应用。")
     null -> ""
 }
 
 private fun LanEvent.title() = when (this) {
-    LanEvent.Paired -> "设备已配对"
-    LanEvent.Connected -> "设备已连接"
-    LanEvent.Synced -> "同步完成"
-    LanEvent.Disconnected -> "设备已断开"
-    LanEvent.Removed -> "已解除配对"
-    LanEvent.Failed -> "同步失败"
+    LanEvent.Paired -> desktopText("设备已配对")
+    LanEvent.Connected -> desktopText("设备已连接")
+    LanEvent.Synced -> desktopText("同步完成")
+    LanEvent.Disconnected -> desktopText("设备已断开")
+    LanEvent.Removed -> desktopText("已解除配对")
+    LanEvent.Failed -> desktopText("同步失败")
 }
 
 private fun historyTime(at: Long, includeDate: Boolean = false): String {
     val value = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
     return when {
         !includeDate -> value.format(DateTimeFormatter.ofPattern("HH:mm"))
-        value.toLocalDate() == LocalDate.now() -> value.format(DateTimeFormatter.ofPattern("'今天' HH:mm"))
+        value.toLocalDate() == LocalDate.now() -> value.format(DateTimeFormatter.ofPattern(desktopText("'今天' HH:mm")))
         else -> value.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
     }
 }

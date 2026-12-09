@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
+import com.apps.adrcotfas.goodtime.bl.TimerRuntimeState
+import com.apps.adrcotfas.goodtime.bl.isActive
+import com.apps.adrcotfas.goodtime.bl.isRunning
+import com.apps.adrcotfas.goodtime.data.settings.DesktopTimerWindowSwitch
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowBounds
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
 import com.apps.adrcotfas.goodtime.data.settings.UltraMiniStyle
@@ -52,6 +56,34 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal enum class FocusWindowMode { Standard, Mini, Ultra, Full }
+
+internal class TimerWindowTransition {
+    private var previous: TimerRuntimeState? = null
+    private var restoreStandard = false
+
+    fun update(runtime: TimerRuntimeState, preference: DesktopTimerWindowSwitch, visible: Boolean): FocusWindowMode? {
+        val last = previous
+        previous = runtime
+        if (!runtime.state.isActive) return endSession()
+        if (last == null || !runtime.state.isRunning) return null
+        // Pause, resume and edits keep the same session. Auto-start can replace it directly.
+        if (last.state.isActive && last.startTime == runtime.startTime && last.type == runtime.type) return null
+        if (!visible) return endSession()
+        val target = when (preference) {
+            DesktopTimerWindowSwitch.Off -> return endSession()
+            DesktopTimerWindowSwitch.Mini -> FocusWindowMode.Mini
+            DesktopTimerWindowSwitch.UltraMini -> FocusWindowMode.Ultra
+        }
+        restoreStandard = true
+        return target
+    }
+
+    private fun endSession(): FocusWindowMode? {
+        if (!restoreStandard) return null
+        restoreStandard = false
+        return FocusWindowMode.Standard
+    }
+}
 
 internal const val standardDefaultWidth = 1120
 internal const val standardDefaultHeight = 690
@@ -87,6 +119,7 @@ internal class FocusWindows(private val app: DesktopAppScope) {
         .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)
     private var resizing by mutableStateOf(false)
     private var fittingStartupBounds = false
+    private val timerWindowTransition = TimerWindowTransition()
 
     var mode by mutableStateOf(FocusWindowMode.Standard)
         private set
@@ -235,10 +268,15 @@ internal class FocusWindows(private val app: DesktopAppScope) {
                 applyBounds(fit(bounds, area))
             }
             FocusWindowMode.Ultra -> {
-                val bounds = current ?: return
+                val bounds = current ?: nativeBounds ?: defaultStandardBounds(area)
+                applyPlacement(WindowPlacement.Floating)
                 applyBounds(fit(anchoredSize(bounds, ultraMinWidth, ultraMinHeight), area))
             }
         }
+    }
+
+    fun onTimerRuntimeChanged(runtime: TimerRuntimeState) {
+        timerWindowTransition.update(runtime, preferences.timerWindowSwitch, state.displaysContent)?.let(::changeMode)
     }
 
     fun restoreDefaultSize() {
@@ -268,8 +306,11 @@ internal class FocusWindows(private val app: DesktopAppScope) {
 
     private fun syncWindowFlags() {
         state.closeToTray = trayAvailable && preferences.closeToTray
-        state.alwaysOnTop = compact && preferences.miniAlwaysOnTop ||
-            mode == FocusWindowMode.Full && Platform.isWindows() && window?.isFocused == true
+        state.alwaysOnTop = when (mode) {
+            FocusWindowMode.Standard -> preferences.standardAlwaysOnTop
+            FocusWindowMode.Mini, FocusWindowMode.Ultra -> preferences.miniAlwaysOnTop
+            FocusWindowMode.Full -> Platform.isWindows() && window?.isFocused == true
+        }
         state.decoration = if (compact && preferences.ultraMiniStyle == UltraMiniStyle.Transparent && transparencySupported) {
             // Keep the same peer when resizing across the Mini / Ultra threshold.
             DesktopDecoration.Transparent
@@ -280,6 +321,10 @@ internal class FocusWindows(private val app: DesktopAppScope) {
 
     suspend fun togglePinned() {
         app.services.windowSettings.update { it.copy(miniAlwaysOnTop = !it.miniAlwaysOnTop) }
+    }
+
+    suspend fun toggleStandardPinned() {
+        app.services.windowSettings.update { it.copy(standardAlwaysOnTop = !it.standardAlwaysOnTop) }
     }
 
     fun hideCompact() {

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.desktop.desktopSwitchThumbPosition
 import com.apps.adrcotfas.goodtime.ui.bodyFontFamily
@@ -340,7 +341,7 @@ internal fun DConfirm(confirmation: DConfirmation, dismiss: () -> Unit) {
             DText(confirmation.message, color = softText)
             Spacer(Modifier.height(24.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.End)) {
-                DButton("取消", dismiss, style = ButtonStyle.Subtle, color = palette.sub)
+                DButton(desktopText("取消"), dismiss, style = ButtonStyle.Subtle, color = palette.sub)
                 DButton(confirmation.action, { dismiss(); confirmation.confirm() }, color = palette.error)
             }
         }

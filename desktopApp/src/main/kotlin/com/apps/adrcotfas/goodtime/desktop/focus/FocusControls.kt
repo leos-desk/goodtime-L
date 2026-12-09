@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
 import com.apps.adrcotfas.goodtime.desktop.DesktopTooltip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,7 @@ internal enum class FocusSymbol(
     Mini("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 12h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"),
     Ultra("M5 8h14v8H5zM9 12h6"),
     Pin("M15 3l6 6-4 1-3 5-1 4-4-4-5 5m5-5-4-4 4-1 5-3z"),
+    Pinned("M15 3l6 6-4 1-3 5-1 4-4-4-5 5m5-5-4-4 4-1 5-3z", "M15 3l6 6-4 1-3 5-1 4-8-8 4-1 5-3z"),
     ExitFull("M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"),
     Full("M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"),
     Minimize("M4 12h16"),
@@ -159,6 +161,7 @@ internal fun FocusButton(
     enabled: Boolean = true,
     showTooltip: Boolean = true,
     keyboardFocusOnly: Boolean = false,
+    checked: Boolean? = null,
     action: () -> Unit,
 ) {
     val palette = LocalDesktopPalette.current
@@ -172,6 +175,11 @@ internal fun FocusButton(
             .onFocusChanged { if (!it.hasFocus) pointerFocus = false }
             .onPreviewKeyEvent { pointerFocus = false; false }
     } else Modifier
+    val activation = if (checked == null) {
+        Modifier.clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = action)
+    } else {
+        Modifier.toggleable(checked, interaction, indication = null, enabled = enabled, role = Role.Switch) { action() }
+    }
     val button: @Composable () -> Unit = {
         Box(
             Modifier.fillMaxSize()
@@ -180,7 +188,7 @@ internal fun FocusButton(
                 .then(if (focused && !pointerFocus) Modifier.border(1.dp, palette.primary, shape) else Modifier)
                 .then(focusTracking)
                 .hoverable(interaction, enabled)
-                .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = action)
+                .then(activation)
                 .semantics { contentDescription = name },
             contentAlignment = Alignment.Center,
         ) {

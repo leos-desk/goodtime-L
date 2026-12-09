@@ -77,7 +77,7 @@ internal class WindowsGlobalShortcuts(
             }
         } catch (_: LinkageError) {
             val bindings = synchronized(lock) { desired }
-            status.value = GlobalShortcutStatus(failures = bindings.mapValues { "无法启动 Windows 全局快捷键。" })
+            status.value = GlobalShortcutStatus(failures = bindings.mapValues { desktopText("无法启动 Windows 全局快捷键。") })
         } finally {
             for (action in registered.keys) User32.INSTANCE.UnregisterHotKey(null, action.ordinal + 1)
             synchronized(lock) { threadId = null }
@@ -103,7 +103,7 @@ internal class WindowsGlobalShortcuts(
             val constraint = shortcutConstraint(shortcut, global = true)
             when {
                 constraint != null -> failures[action] = constraint
-                key == null -> failures[action] = "该按键无法注册为全局快捷键。"
+                key == null -> failures[action] = desktopText("该按键无法注册为全局快捷键。")
                 user.RegisterHotKey(null, action.ordinal + 1, shortcut.windowsModifiers() or NO_REPEAT, key) ->
                     registered[action] = shortcut
                 else -> failures[action] = hotkeyRegistrationError(Native.getLastError())

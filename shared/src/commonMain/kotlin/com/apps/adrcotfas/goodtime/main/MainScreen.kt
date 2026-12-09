@@ -130,6 +130,7 @@ fun MainScreen(
     // Collected without reading .value here, so the ticking values only recompose the leaf
     // composables that call the lambdas (the timer text / the finished sheet), not this screen.
     val displayTimeState = viewModel.displayTime.collectAsStateWithLifecycle()
+    val pauseDurationState = viewModel.pauseDuration.collectAsStateWithLifecycle()
     val idleTimeState = viewModel.idleTime.collectAsStateWithLifecycle()
 
     val timerStyle = uiState.timerStyle
@@ -262,6 +263,7 @@ fun MainScreen(
                         gestureModifier = gestureModifier.then(tutorialModifier),
                         timerUiState = timerUiState,
                         displayTime = { displayTimeState.value },
+                        pauseDuration = { pauseDurationState.value },
                         timerStyle = timerStyle,
                         domainLabel = label,
                         onStart = {

@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22-Android-LAN.apk"><img src="docs/readme/download-android.svg" width="174" alt="Android download"></a>
-<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.26/Goodtime-L-3.3.26.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
+<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.28/Goodtime-L-3.3.28-Android-LAN.apk"><img src="docs/readme/download-android.svg" width="174" alt="Android download"></a>
+<a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.28/Goodtime-L-3.3.28.msi"><img src="docs/readme/download-windows.svg" width="174" alt="Windows download"></a>
 </p>
 
-<p align="center"><sub>Windows v3.3.26 · Android v3.3.22 · <a href="https://github.com/leos-desk/goodtime-L/releases/latest">Latest release</a> · Local storage · LAN sync · Open source</sub></p>
+<p align="center"><sub>Windows v3.3.28 · Android v3.3.28 · <a href="https://github.com/leos-desk/goodtime-L/releases/latest">Latest release</a> · Local storage · LAN sync · Open source</sub></p>
 
 <p align="center">
 <picture>
@@ -29,7 +29,7 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.26">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a> · <a href="README.zh-CN.md">简体中文</a></sub></p>
+<p align="center"><sub><a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.28">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a> · <a href="README.zh-CN.md">简体中文</a></sub></p>
 
 ## Focus on what matters
 
@@ -165,8 +165,8 @@
 ## Download & installation
 
 <ul>
-<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.22/Goodtime-L-3.3.22-Android-LAN.apk">Android LAN APK</a>: Android 8.0+; can coexist with the original Goodtime.</li>
-<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.26/Goodtime-L-3.3.26.msi">Windows x64 MSI</a>: download and run the installer.</li>
+<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.28/Goodtime-L-3.3.28-Android-LAN.apk">Android LAN APK</a>: Android 8.0+; can coexist with the original Goodtime.</li>
+<li><a href="https://github.com/leos-desk/goodtime-L/releases/download/v3.3.28/Goodtime-L-3.3.28.msi">Windows x64 MSI</a>: download and run the installer.</li>
 <li><a href="https://github.com/leos-desk/goodtime-L/blob/v3.3.25/README.md#从源码构建">Build from source</a> · <a href="https://github.com/leos-desk/goodtime-L/releases">All releases</a> · <a href="https://github.com/leos-desk/goodtime-L/issues">Report an issue</a></li>
 </ul>
 

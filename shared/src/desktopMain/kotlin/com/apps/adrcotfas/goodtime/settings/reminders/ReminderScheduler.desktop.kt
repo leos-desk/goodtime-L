@@ -26,6 +26,7 @@ import java.awt.image.BufferedImage
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import javax.swing.JOptionPane
 import javax.swing.Timer
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,7 @@ actual class ReminderScheduler {
 
     private fun showReminder() = EventQueue.invokeLater {
         val title = "Goodtime-L"
-        val message = "该开始专注了。"
+        val message = if (Locale.getDefault().language == "zh") "该开始专注了。" else "It's time to focus."
         if (SystemTray.isSupported()) {
             val tray = SystemTray.getSystemTray()
             val existing = tray.trayIcons.firstOrNull()

@@ -62,7 +62,9 @@ import com.apps.adrcotfas.goodtime.bl.DomainTimerData
 import com.apps.adrcotfas.goodtime.data.settings.AppSettings
 import com.apps.adrcotfas.goodtime.data.settings.SoundData
 import kotlinx.serialization.json.Json
+import com.apps.adrcotfas.goodtime.data.settings.DesktopLanguage
 import com.apps.adrcotfas.goodtime.data.settings.DesktopShortcutAction
+import com.apps.adrcotfas.goodtime.data.settings.DesktopTimerWindowSwitch
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
 import com.apps.adrcotfas.goodtime.data.settings.ProductivityReminderSettings
 import com.apps.adrcotfas.goodtime.data.settings.ThemePreference
@@ -71,6 +73,7 @@ import com.apps.adrcotfas.goodtime.data.settings.UiSettings
 import com.apps.adrcotfas.goodtime.data.settings.UltraMiniStyle
 import com.apps.adrcotfas.goodtime.data.settings.UltraMiniTone
 import com.apps.adrcotfas.goodtime.data.settings.updateBackupSettings
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.globalShortcutLocalConflict
 import com.apps.adrcotfas.goodtime.desktop.supportsGlobalShortcuts
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
@@ -138,13 +141,13 @@ private enum class SettingsCategory(val desktopIcon: String? = null) {
     About;
 
     @Composable
-    fun displayName(): String = when (this) {
+    fun displayName(navigation: Boolean = false): String = when (this) {
         Appearance -> stringResource(Res.string.settings_user_interface)
-        Backup -> stringResource(Res.string.backup_and_restore_title)
-        About -> stringResource(Res.string.about_and_feedback_title)
+        Backup -> if (navigation) desktopText("备份和恢复") else stringResource(Res.string.backup_and_restore_title)
+        About -> if (navigation) desktopText("关于和反馈") else stringResource(Res.string.about_and_feedback_title)
         General -> stringResource(Res.string.settings_general_title)
-        Notifications -> "通知与提醒"
-        Window -> "桌面与窗口"
+        Notifications -> desktopText("通知与提醒")
+        Window -> desktopText("桌面与窗口")
     }
 
     val sharedIcon: ImageVector?
@@ -172,7 +175,7 @@ internal fun SettingsPage(scope: DesktopWindowScope, backup: DesktopBackup) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                settingsError = "设置保存失败，请重试。"
+                settingsError = desktopText("设置保存失败，请重试。")
             }
         }
     }
@@ -184,7 +187,7 @@ internal fun SettingsPage(scope: DesktopWindowScope, backup: DesktopBackup) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                settingsError = "设置保存失败，请重试。"
+                settingsError = desktopText("设置保存失败，请重试。")
             }
         }
     }
@@ -209,7 +212,7 @@ internal fun SettingsPage(scope: DesktopWindowScope, backup: DesktopBackup) {
                         verticalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         SettingsCategory.entries.forEach { item ->
-                            SettingsNav(item.displayName(), item.desktopIcon, category == item, narrow, item.sharedIcon) { category = item }
+                            SettingsNav(item.displayName(navigation = true), item.desktopIcon, category == item, narrow, item.sharedIcon) { category = item }
                         }
                     }
                     Spacer(Modifier.fillMaxHeight().width(1.dp).background(LocalDesktopPalette.current.divider))
@@ -334,13 +337,26 @@ private fun GeneralSettings(
     updateWindow: ((DesktopWindowPreferences) -> DesktopWindowPreferences) -> Unit,
     narrow: Boolean,
 ) {
-    SettingGroup("计时规则", first = true)
+    SettingRow(desktopText("语言"), narrow = narrow) {
+        DChoice(
+            desktopText("语言"),
+            window.language,
+            listOf(
+                DesktopLanguage.System to desktopText("跟随系统"),
+                DesktopLanguage.SimplifiedChinese to "简体中文",
+                DesktopLanguage.English to "English",
+            ),
+            { language -> updateWindow { it.copy(language = language) } },
+            Modifier.width(if (narrow) 118.dp else 155.dp),
+        )
+    }
+    SettingGroup(desktopText("计时规则"))
     SettingRow(
         stringResource(Res.string.settings_timer_durations_title),
         stringResource(Res.string.settings_timer_durations_desc),
         narrow = narrow,
     ) {
-        SettingsLink("管理配置", { app.navigator.openManagement(ManagementTab.Profiles) }, arrow = true)
+        SettingsLink(desktopText("管理配置"), { app.navigator.openManagement(ManagementTab.Profiles) }, arrow = true)
     }
     SettingSwitch(stringResource(Res.string.settings_auto_start_focus_title), stringResource(Res.string.settings_auto_start_focus_desc), settings.autoStartFocus, narrow) { next ->
         update { it.copy(autoStartFocus = next) }
@@ -348,31 +364,32 @@ private fun GeneralSettings(
     SettingSwitch(stringResource(Res.string.settings_auto_start_break_title), stringResource(Res.string.settings_auto_start_break_desc), settings.autoStartBreak, narrow) { next ->
         update { it.copy(autoStartBreak = next) }
     }
-    SettingGroup("统计周期")
-    SettingRow(stringResource(Res.string.settings_custom_start_of_day_title), "影响今日时间线及每日统计", narrow = narrow) {
+    SettingGroup(desktopText("统计周期"))
+    SettingRow(stringResource(Res.string.settings_custom_start_of_day_title), desktopText("影响今日时间线及每日统计"), narrow = narrow) {
         SettingsTime(stringResource(Res.string.settings_custom_start_of_day_title), settings.workdayStart) { seconds -> update { it.copy(workdayStart = seconds) } }
     }
-    SettingRow(stringResource(Res.string.settings_start_of_the_week), "影响周统计及热力图", narrow = narrow) {
+    SettingRow(stringResource(Res.string.settings_start_of_the_week), desktopText("影响周统计及热力图"), narrow = narrow) {
         DChoice(stringResource(Res.string.settings_start_of_the_week), settings.firstDayOfWeek,
-            listOf(1 to "星期一", 7 to "星期日", 6 to "星期六") +
-                (2..5).filter { it == settings.firstDayOfWeek }.map { it to "星期${Weekdays[it - 1]}" },
+            listOf(1, 7, 6).plus((2..5).filter { it == settings.firstDayOfWeek }).map { day ->
+                day to desktopText(FullWeekdays[day - 1])
+            },
             { day -> update { it.copy(firstDayOfWeek = day) } })
     }
-    SettingGroup("窗口内快捷键")
+    SettingGroup(desktopText("窗口内快捷键"))
     DesktopShortcutAction.entries.forEach { action ->
         SettingRow(action.displayName, narrow = narrow) {
             ShortcutSetting(app, action, window, updateWindow)
         }
     }
     if (supportsGlobalShortcuts) {
-        SettingGroup("全局快捷键")
-        SettingSwitch("启用全局快捷键", "Goodtime-L 在后台运行时也可操作", window.globalShortcutsEnabled, narrow) { enabled ->
+        SettingGroup(desktopText("全局快捷键"))
+        SettingSwitch(desktopText("启用全局快捷键"), desktopText("Goodtime-L 在后台运行时也可操作"), window.globalShortcutsEnabled, narrow) { enabled ->
             updateWindow { it.copy(globalShortcutsEnabled = enabled) }
         }
         val status by app.globalShortcutStatus.collectAsState()
         DesktopShortcutAction.entries.forEach { action ->
             val conflict = if (window.globalShortcutsEnabled) {
-                window.globalShortcutLocalConflict(action)?.let { "与窗口内「${it.displayName}」冲突。" }
+                window.globalShortcutLocalConflict(action)?.let { desktopText("与窗口内「{0}」冲突。", it.displayName) }
                     ?: status.failures[action].orEmpty()
             } else ""
             SettingRow(action.displayName, conflict, narrow = narrow) {
@@ -393,9 +410,9 @@ private fun AppearanceSettings(
     val setUi: ((UiSettings) -> UiSettings) -> Unit = { transform -> update { it.copy(uiSettings = transform(it.uiSettings)) } }
     val setStyle: ((TimerStyleData) -> TimerStyleData) -> Unit = { transform -> update { it.copy(timerStyle = transform(it.timerStyle)) } }
     SettingGroup(stringResource(Res.string.settings_theme), first = true, compact = true)
-    SettingRow(stringResource(Res.string.settings_theme), "应用界面及计时器的主题", compact = true, narrow = narrow) {
+    SettingRow(stringResource(Res.string.settings_theme), desktopText("应用界面及计时器的主题"), compact = true, narrow = narrow) {
         DChoice(stringResource(Res.string.settings_theme), ui.themePreference,
-            listOf(ThemePreference.DARK to "深色", ThemePreference.LIGHT to "浅色", ThemePreference.SYSTEM to "跟随系统"),
+            listOf(ThemePreference.DARK to desktopText("深色"), ThemePreference.LIGHT to desktopText("浅色"), ThemePreference.SYSTEM to desktopText("跟随系统")),
             { theme -> setUi { it.copy(themePreference = theme) } })
     }
     SettingSwitch(stringResource(Res.string.settings_true_black_mode_title), stringResource(Res.string.settings_true_black_mode_desc), ui.trueBlackMode, narrow, compact = true) { next ->
@@ -404,13 +421,13 @@ private fun AppearanceSettings(
     SettingGroup(stringResource(Res.string.settings_timer_style_title), compact = true)
     var scalePreview by remember { mutableStateOf<Int?>(null) }
     TimerPreview(style, scalePreview ?: window.timerScalePercent, timer)
-    SettingRow("数字字重", "沿用原版字体的三种字重", compact = true, narrow = narrow) {
-        DChoice("数字字重", style.fontWeight, listOf(100 to "极细 · 100", 200 to "纤细 · 200", 300 to "细 · 300"), { weight ->
+    SettingRow(desktopText("数字字重"), desktopText("沿用原版字体的三种字重"), compact = true, narrow = narrow) {
+        DChoice(desktopText("数字字重"), style.fontWeight, listOf(100 to desktopText("极细 · 100"), 200 to desktopText("纤细 · 200"), 300 to desktopText("细 · 300")), { weight ->
             setStyle { it.copy(fontWeight = weight) }
         })
     }
-    SettingRow("数字大小", "根据窗口自适应", compact = true, narrow = narrow) {
-        SettingSlider("数字大小", window.timerScalePercent, 75, 125, narrow, { scalePreview = it }) { scale ->
+    SettingRow(desktopText("数字大小"), desktopText("根据窗口自适应"), compact = true, narrow = narrow) {
+        SettingSlider(desktopText("数字大小"), window.timerScalePercent, 75, 125, narrow, { scalePreview = it }) { scale ->
             updateWindow { it.copy(timerScalePercent = scale) }
         }
     }
@@ -423,7 +440,7 @@ private fun AppearanceSettings(
     SettingSwitch(stringResource(Res.string.settings_show_sessions_long_break_title), "", style.showStreak, narrow, compact = true) { next ->
         setStyle { it.copy(showStreak = next) }
     }
-    SettingSwitch("显示休息预算", "", style.showBreakBudget, narrow, compact = true) { next ->
+    SettingSwitch(desktopText("显示休息预算"), "", style.showBreakBudget, narrow, compact = true) { next ->
         setStyle { it.copy(showBreakBudget = next) }
     }
 }
@@ -474,6 +491,7 @@ private fun TimerPreview(style: TimerStyleData, scalePercent: Int, timer: Domain
 }
 
 private val Weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
+private val FullWeekdays = listOf("星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日")
 
 @Composable
 private fun NotificationSettings(
@@ -488,7 +506,7 @@ private fun NotificationSettings(
     fun updateReminder(transform: (ProductivityReminderSettings) -> ProductivityReminderSettings) {
         update { it.copy(productivityReminderSettings = transform(it.productivityReminderSettings)) }
     }
-    SettingGroup("计时完成提醒", first = true)
+    SettingGroup(desktopText("计时完成提醒"), first = true)
     val focusSound = stringResource(Res.string.settings_focus_complete_sound)
     val breakSound = stringResource(Res.string.settings_break_complete_sound)
     val volumeLabel = stringResource(Res.string.settings_sound_volume)
@@ -513,14 +531,14 @@ private fun NotificationSettings(
             update { it.copy(notificationSoundVolume = volume) }
         }
     }
-    SettingSwitch(stringResource(Res.string.settings_screen_flash_title), "计时结束时进行视觉提示", settings.flashScreen, narrow) { next ->
+    SettingSwitch(stringResource(Res.string.settings_screen_flash_title), desktopText("计时结束时进行视觉提示"), settings.flashScreen, narrow) { next ->
         update { it.copy(flashScreen = next) }
     }
     SettingSwitch(stringResource(Res.string.settings_insistent_notification_title), stringResource(Res.string.settings_insistent_notification_desc), settings.insistentNotification, narrow) { next ->
         update { it.copy(insistentNotification = next) }
     }
     SettingGroup(stringResource(Res.string.settings_productivity_reminder_title))
-    SettingSwitch("定时提醒", "在指定时间提醒开始专注", enabled, narrow) { next ->
+    SettingSwitch(desktopText("定时提醒"), desktopText("在指定时间提醒开始专注"), enabled, narrow) { next ->
         updateWindow { it.copy(reminderEnabled = next, reminderDays = days) }
         updateReminder { it.copy(days = if (next) days else emptyList()) }
     }
@@ -530,14 +548,15 @@ private fun NotificationSettings(
     SettingRow(stringResource(Res.string.settings_days_of_the_week), narrow = narrow) {
         Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 2.dp else 5.dp)) {
             val palette = LocalDesktopPalette.current
-            Weekdays.forEachIndexed { index, label ->
+            Weekdays.forEachIndexed { index, day ->
+                val label = desktopText(day)
                 val day = index + 1
                 val selected = day in days
                 Box(
                     Modifier.size(if (narrow) 23.dp else 28.dp, 28.dp).clip(ControlShape)
                         .background(if (selected) palette.primary else palette.panel)
                         .border(1.dp, if (selected) palette.primary else palette.border, ControlShape)
-                        .semantics { contentDescription = "星期$label"; this.selected = selected }
+                        .semantics { contentDescription = desktopText("星期{0}", label); this.selected = selected }
                         .clickable(role = Role.Checkbox) {
                             val next = if (selected) days - day else (days + day).sorted()
                             updateWindow { it.copy(reminderDays = next) }
@@ -556,27 +575,40 @@ private fun WindowSettings(
     update: ((AppSettings) -> AppSettings) -> Unit, updateWindow: ((DesktopWindowPreferences) -> DesktopWindowPreferences) -> Unit,
     narrow: Boolean,
 ) {
-    SettingGroup("窗口行为", first = true)
-    SettingSwitch("关闭到系统托盘", "关闭窗口后仍保留计时任务", window.closeToTray, narrow) { next ->
+    SettingGroup(desktopText("窗口行为"), first = true)
+    SettingSwitch(desktopText("关闭到系统托盘"), desktopText("关闭窗口后仍保留计时任务"), window.closeToTray, narrow) { next ->
         updateWindow { it.copy(closeToTray = next) }
     }
-    SettingSwitch("迷你窗口默认置顶", "切换迷你窗口后保持在其他窗口上方", window.miniAlwaysOnTop, narrow) { next ->
+    SettingSwitch(desktopText("迷你窗口默认置顶"), desktopText("切换迷你窗口后保持在其他窗口上方"), window.miniAlwaysOnTop, narrow) { next ->
         updateWindow { it.copy(miniAlwaysOnTop = next) }
     }
-    SettingSwitch("记住窗口位置及尺寸", "再次打开时恢复上次窗口状态", window.rememberWindow, narrow) { next ->
+    val timerWindowSwitch = desktopText("计时窗口自动切换")
+    SettingRow(timerWindowSwitch, desktopText("开始计时时缩小窗口，计时结束后恢复默认窗口"), narrow = narrow) {
+        DChoice(
+            timerWindowSwitch,
+            window.timerWindowSwitch,
+            listOf(
+                DesktopTimerWindowSwitch.Off to desktopText("关闭自动切换"),
+                DesktopTimerWindowSwitch.Mini to "Mini",
+                DesktopTimerWindowSwitch.UltraMini to desktopText("超 Mini"),
+            ),
+            { next -> updateWindow { it.copy(timerWindowSwitch = next) } },
+        )
+    }
+    SettingSwitch(desktopText("记住窗口位置及尺寸"), desktopText("再次打开时恢复上次窗口状态"), window.rememberWindow, narrow) { next ->
         updateWindow { it.copy(rememberWindow = next) }
     }
-    SettingSwitch(stringResource(Res.string.settings_keep_the_screen_on), "防止设备在专注过程中自动休眠", settings.uiSettings.keepScreenOn, narrow) { next ->
+    SettingSwitch(stringResource(Res.string.settings_keep_the_screen_on), desktopText("防止设备在专注过程中自动休眠"), settings.uiSettings.keepScreenOn, narrow) { next ->
         update { it.copy(uiSettings = it.uiSettings.copy(keepScreenOn = next)) }
     }
-    SettingGroup("超 Mini")
-    SettingRow("超 Mini 外观", "无边框哑光为默认；透明模式只显示数字", narrow = narrow) {
-        DChoice("超 Mini 外观", window.ultraMiniStyle, listOf(UltraMiniStyle.Matte to "无边框哑光", UltraMiniStyle.Transparent to "纯数字"),
+    SettingGroup(desktopText("超 Mini"))
+    SettingRow(desktopText("超 Mini 外观"), desktopText("无边框哑光为默认；透明模式只显示数字"), narrow = narrow) {
+        DChoice(desktopText("超 Mini 外观"), window.ultraMiniStyle, listOf(UltraMiniStyle.Matte to desktopText("无边框哑光"), UltraMiniStyle.Transparent to desktopText("纯数字")),
             { style -> updateWindow { it.copy(ultraMiniStyle = style) } })
     }
-    SettingRow("透明模式数字颜色", "按桌面背景手动选择，避免数字看不清", narrow = narrow) {
-        DChoice("透明模式数字颜色", window.ultraMiniTone, listOf(
-            UltraMiniTone.LightDigits to "浅色数字（深背景）", UltraMiniTone.DarkDigits to "深色数字（浅背景）",
+    SettingRow(desktopText("透明模式数字颜色"), desktopText("无标签时可按桌面背景选择，有标签时跟随标签色"), narrow = narrow) {
+        DChoice(desktopText("透明模式数字颜色"), window.ultraMiniTone, listOf(
+            UltraMiniTone.LightDigits to desktopText("浅色数字（深背景）"), UltraMiniTone.DarkDigits to desktopText("深色数字（浅背景）"),
         ), { tone -> updateWindow { it.copy(ultraMiniTone = tone) } }, Modifier.width(if (narrow) 120.dp else 155.dp))
     }
 
@@ -605,7 +637,7 @@ private fun BackupSettingsPanel(scope: DesktopWindowScope, service: DesktopBacku
                 throw cancelled
             } catch (_: Exception) {
                 failed = true
-                status = "操作失败，请检查文件和访问权限。"
+                status = desktopText("操作失败，请检查文件和访问权限。")
             } finally {
                 busy = false
             }
@@ -616,15 +648,15 @@ private fun BackupSettingsPanel(scope: DesktopWindowScope, service: DesktopBacku
             ?: return@act null
         val result = service.export(type, destination)
         failed = result != BackupPromptResult.SUCCESS
-        if (failed) "导出失败，请检查目标位置及写入权限。" else "已导出 ${destination.name}"
+        if (failed) desktopText("导出失败，请检查目标位置及写入权限。") else desktopText("已导出 {0}", destination.name)
     }
 
-    SettingGroup("本地备份", first = true)
-    SettingSwitch(stringResource(Res.string.backup_auto_backup), "定期在本机保存备份", config.autoBackupEnabled, narrow = false) { next ->
+    SettingGroup(desktopText("本地备份"), first = true)
+    SettingSwitch(stringResource(Res.string.backup_auto_backup), desktopText("定期在本机保存备份"), config.autoBackupEnabled, narrow = false) { next ->
         act { repository.updateBackupSettings { it.copy(autoBackupEnabled = next) }; null }
     }
-    SettingRow("备份位置", folder.toString()) {
-        DButton("选择位置", {
+    SettingRow(desktopText("备份位置"), folder.toString()) {
+        DButton(desktopText("选择位置"), {
             act {
                 val next = DesktopBackupDialogs.folder(scope.nativeWindow, folder) ?: return@act null
                 repository.updateBackupSettings {
@@ -636,37 +668,37 @@ private fun BackupSettingsPanel(scope: DesktopWindowScope, service: DesktopBacku
     }
     SettingRow(stringResource(Res.string.backup_last_backup)) {
         DText(
-            if (config.localLastBackupTimestamp == 0L) "暂无备份"
+            if (config.localLastBackupTimestamp == 0L) desktopText("暂无备份")
             else Instant.ofEpochMilli(config.localLastBackupTimestamp).atZone(ZoneId.systemDefault()).format(BackupTime),
             12, softText,
         )
     }
-    SettingRow("导出备份", "用于恢复专注记录、标签和计时方案") {
-        DButton("导出", { export(BackupType.DB) }, enabled = !busy, size = 12)
+    SettingRow(desktopText("导出备份"), desktopText("用于恢复专注记录、标签和计时方案")) {
+        DButton(desktopText("导出"), { export(BackupType.DB) }, enabled = !busy, size = 12)
     }
     val restoreTitle = stringResource(Res.string.backup_restore_backup)
-    SettingRow(restoreTitle, "选择备份文件，恢复前需确认") {
-        DButton("选择文件", {
+    SettingRow(restoreTitle, desktopText("选择备份文件，恢复前需确认")) {
+        DButton(desktopText("选择文件"), {
             act {
                 val source = DesktopBackupDialogs.open(scope.nativeWindow, folder) ?: return@act null
-                confirmation = DConfirmation(restoreTitle, "从「${source.name}」恢复备份？当前专注记录、标签和计时方案将被替换。", "恢复") {
+                confirmation = DConfirmation(restoreTitle, desktopText("从「{0}」恢复备份？当前专注记录、标签和计时方案将被替换。", source.name), desktopText("恢复")) {
                     act {
                         val result = service.restore(source)
                         failed = result != BackupPromptResult.SUCCESS
-                        if (failed) "恢复失败。请选择可读取且与当前版本兼容的 Goodtime 数据库备份。" else "已恢复 ${source.name}"
+                        if (failed) desktopText("恢复失败。请选择可读取且与当前版本兼容的 Goodtime 数据库备份。") else desktopText("已恢复 {0}", source.name)
                     }
                 }
                 null
             }
         }, enabled = !busy, size = 12)
     }
-    SettingGroup("数据导出")
-    SettingRow("导出专注记录", "适合电子表格或其他数据分析工具") {
+    SettingGroup(desktopText("数据导出"))
+    SettingRow(desktopText("导出专注记录"), desktopText("适合电子表格或其他数据分析工具")) {
         DButton("CSV", { export(BackupType.CSV) }, enabled = !busy, size = 12)
         DButton("JSON", { export(BackupType.JSON) }, enabled = !busy, size = 12)
     }
     if (busy || status.isNotEmpty() || automaticError != null) {
-        DText(if (busy) "正在处理…" else status.ifEmpty { automaticError.orEmpty() }, 12,
+        DText(if (busy) desktopText("正在处理…") else status.ifEmpty { automaticError.orEmpty() }, 12,
             if (failed || status.isEmpty() && automaticError != null) LocalDesktopPalette.current.error else softText,
             Modifier.padding(top = 12.dp))
     }
@@ -686,18 +718,18 @@ private fun AboutSettings() {
         )
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             DText("Goodtime-L", 19, weight = FontWeight.Medium)
-            DText(if (version.isBlank()) "桌面端" else "桌面端 · $version", color = softText)
+            DText(if (version.isBlank()) desktopText("桌面端") else desktopText("桌面端 · {0}", version), color = softText)
         }
     }
     DDivider()
-    SettingGroup("项目")
-    SettingRow("源代码", "基于 Goodtime 的开源定制项目") {
+    SettingGroup(desktopText("项目"))
+    SettingRow(desktopText("源代码"), desktopText("基于 Goodtime 的开源定制项目")) {
         SettingsLink("GitHub ↗", { browser.openUri("https://github.com/leos-desk/goodtime-L") })
     }
-    SettingRow("上游项目", "Goodtime Productivity") {
+    SettingRow(desktopText("上游项目"), "Goodtime Productivity") {
         SettingsLink("GitHub ↗", { browser.openUri("https://github.com/adrcotfas/goodtime") })
     }
-    SettingRow("开源许可证", "保留原作者版权和第三方许可") {
+    SettingRow(desktopText("开源许可证"), desktopText("保留原作者版权和第三方许可")) {
         SettingsLink("GPL-3.0 ↗", { browser.openUri("https://github.com/leos-desk/goodtime-L/blob/develop/COPYING.md") })
     }
 }

@@ -56,6 +56,7 @@ import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile
 import com.apps.adrcotfas.goodtime.data.model.isDefault
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopPage
 import com.apps.adrcotfas.goodtime.desktop.DesktopWindowScope
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
@@ -135,7 +136,7 @@ private fun ManagementPage(scope: DesktopWindowScope) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message ?: "保存失败，请重试。"
+                error = failure.message ?: desktopText("保存失败，请重试。")
             } finally {
                 busy = false
             }
@@ -200,12 +201,12 @@ private fun ManagementPage(scope: DesktopWindowScope) {
             Spacer(Modifier.height(26.dp))
             val listContent: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    DText(if (labelTab) "全部标签" else "全部方案", 14, weight = FontWeight.SemiBold)
-                    DText(if (labelTab) "${visibleLabels.size} 个标签" else "${visibleProfiles.size} 个方案", 11, softText)
+                    DText(if (labelTab) desktopText("全部标签") else desktopText("全部方案"), 14, weight = FontWeight.SemiBold)
+                    DText(if (labelTab) desktopText("{0} 个标签", visibleLabels.size) else desktopText("{0} 个方案", visibleProfiles.size), 11, softText)
                 }
                 Spacer(Modifier.height(14.dp))
                 if (labelTab) {
-                    DSegments(listOf("使用中", "已归档"), if (archived) 1 else 0, { index ->
+                    DSegments(listOf(desktopText("使用中"), desktopText("已归档")), if (archived) 1 else 0, { index ->
                         if (!busy) {
                             archived = index == 1
                             new = false
@@ -214,14 +215,14 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                         }
                     }, compact = true)
                     Spacer(Modifier.height(14.dp))
-                    if (visibleLabels.isEmpty()) DEmpty("暂无标签")
+                    if (visibleLabels.isEmpty()) DEmpty(desktopText("暂无标签"))
                     visibleLabels.forEach { label ->
                         val color = (if (palette.background == Color.Black) darkPalette else lightPalette)
                             .getOrElse(label.colorIndex) { darkPalette.last() }
                         ManageRow(
                             label.name,
                             when {
-                                label.useDefaultTimeProfile -> "跟随默认方案"
+                                label.useDefaultTimeProfile -> desktopText("跟随默认方案")
                                 label.timerProfile.name != null -> label.timerProfile.name.orEmpty()
                                 else -> profileSummary(label.timerProfile)
                             },
@@ -233,14 +234,14 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                     if (!archived) {
                         Spacer(Modifier.height(15.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
-                            DButton("↑ 上移", { move(-1) }, style = ButtonStyle.QuietOutline, enabled = !busy && !new && selectedIndex > 0, color = palette.sub, size = 11, height = 29.dp)
-                            DButton("↓ 下移", { move(1) }, style = ButtonStyle.QuietOutline, enabled = !busy && !new && selectedIndex in 0 until visibleLabels.lastIndex, color = palette.sub, size = 11, height = 29.dp)
+                            DButton(desktopText("↑ 上移"), { move(-1) }, style = ButtonStyle.QuietOutline, enabled = !busy && !new && selectedIndex > 0, color = palette.sub, size = 11, height = 29.dp)
+                            DButton(desktopText("↓ 下移"), { move(1) }, style = ButtonStyle.QuietOutline, enabled = !busy && !new && selectedIndex in 0 until visibleLabels.lastIndex, color = palette.sub, size = 11, height = 29.dp)
                         }
                     }
                 } else {
-                    if (visibleProfiles.isEmpty()) DEmpty("暂无方案")
+                    if (visibleProfiles.isEmpty()) DEmpty(desktopText("暂无方案"))
                     visibleProfiles.forEach { profile ->
-                        ManageRow(profile.name ?: INLINE_DEFAULT_NAME, profileSummary(profile), !new && profile == selectedProfile,
+                        ManageRow(profile.name ?: desktopText(INLINE_DEFAULT_NAME), profileSummary(profile), !new && profile == selectedProfile,
                             badge = profile.name == namedDefault) {
                             if (!busy) { new = false; profileKey = profileId(profile); resetForm() }
                         }
@@ -260,7 +261,7 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                             save = { revised ->
                                 when {
                                     revised.name.isBlank() || revised.name in ReservedLabelNames || labels.any { it.name == revised.name && it.name != original?.name } ->
-                                        error = "请输入不重复且有效的标签名称。"
+                                        error = desktopText("请输入不重复且有效的标签名称。")
                                     else -> mutate {
                                         if (original == null) {
                                             val existing = labels.filterNot(Label::isDefault)
@@ -296,7 +297,7 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                                 }
                             },
                             delete = {
-                                if (original != null) confirmation = DConfirmation("删除标签", "删除标签「${original.name}」？已有记录将保留并归入无标签。", "删除") {
+                                if (original != null) confirmation = DConfirmation(desktopText("删除标签"), desktopText("删除标签「{0}」？已有记录将保留并归入无标签。", original.name), desktopText("删除")) {
                                     mutate {
                                         repo.deleteLabel(original.name)
                                         services.settings.update {
@@ -316,7 +317,7 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                             save = { revised ->
                                 when {
                                     revised.name.isNullOrBlank() || profiles.any { it.name == revised.name && it.name != original?.name } ->
-                                        error = "请输入不重复的方案名称。"
+                                        error = desktopText("请输入不重复的方案名称。")
                                     else -> mutate {
                                         holder.saveDesktopProfile(original?.name, revised, makeDefault = isDefault)
                                         new = false
@@ -324,12 +325,12 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                                     }
                                 }
                             },
-                            invalid = { error = "请输入范围内的有效时长、轮次或比例。" },
+                            invalid = { error = desktopText("请输入范围内的有效时长、轮次或比例。") },
                             makeDefault = {
                                 if (original != null) mutate { repo.insertTimerProfileAndSetDefault(original) }
                             },
                             delete = {
-                                if (original?.name != null) confirmation = DConfirmation("删除方案", "删除方案「${original.name}」？关联标签将改为跟随默认方案。", "删除") {
+                                if (original?.name != null) confirmation = DConfirmation(desktopText("删除方案"), desktopText("删除方案「{0}」？关联标签将改为跟随默认方案。", original.name), desktopText("删除")) {
                                     mutate {
                                         // Persist the implicit preset before switches to “follow default” are made.
                                         if (defaultProfile.name == null && namedDefault != null) {
@@ -343,7 +344,7 @@ private fun ManagementPage(scope: DesktopWindowScope) {
                         )
                     }
                 } else {
-                    DEmpty("选择一项查看详情")
+                    DEmpty(desktopText("选择一项查看详情"))
                 }
             }
             if (narrow) {
@@ -387,9 +388,9 @@ private data class FocusTotals(val minutes: Long = 0, val count: Int = 0) {
 }
 
 private fun profileSummary(profile: TimerProfile): String = when {
-    profile.isCountdown -> "${profile.workDuration} 分钟专注" + if (profile.isBreakEnabled) " · ${profile.breakDuration} 分钟休息" else ""
-    profile.isBreakEnabled -> "正计时 · 休息预算 ${profile.workBreakRatio}:1"
-    else -> "正计时"
+    profile.isCountdown -> desktopText("{0} 分钟专注", profile.workDuration) + if (profile.isBreakEnabled) desktopText(" · {0} 分钟休息", profile.breakDuration) else ""
+    profile.isBreakEnabled -> desktopText("正计时 · 休息预算 {0}:1", profile.workBreakRatio)
+    else -> desktopText("正计时")
 }
 
 @Composable
@@ -434,7 +435,7 @@ private fun ManageRow(
             }
             if (totals != null) DText(totals, 11, palette.sub, lines = 1)
             if (badge) {
-                DText("默认", 11, palette.primary, Modifier.background(palette.control, RoundedCornerShape(4.dp)).padding(horizontal = 7.dp, vertical = 4.dp))
+                DText(desktopText("默认"), 11, palette.primary, Modifier.background(palette.control, RoundedCornerShape(4.dp)).padding(horizontal = 7.dp, vertical = 4.dp))
             }
         }
     }
@@ -493,8 +494,8 @@ private fun LabelForm(
         },
     ) }
     val choices = buildList {
-        add(Binding.Default to "跟随默认方案 · ${namedDefault ?: INLINE_DEFAULT_NAME}")
-        if (original != null && !original.useDefaultTimeProfile && original.timerProfile.name == null) add(Binding.Legacy to "标签自定义方案")
+        add(Binding.Default to desktopText("跟随默认方案 · {0}", namedDefault ?: desktopText(INLINE_DEFAULT_NAME)))
+        if (original != null && !original.useDefaultTimeProfile && original.timerProfile.name == null) add(Binding.Legacy to desktopText("标签自定义方案"))
         profiles.forEach { p -> p.name?.let { add(Binding.Named(it) to it) } }
     }
     val profile = when (val choice = binding) {
@@ -502,13 +503,13 @@ private fun LabelForm(
         Binding.Legacy -> original?.timerProfile ?: default
         is Binding.Named -> profiles.firstOrNull { it.name == choice.name } ?: default
     }
-    DetailTitle(if (original == null) stringResource(Res.string.labels_add_label) else "标签详情", if (original == null) "" else if (original.isArchived) "已归档" else "使用中")
-    DetailField("标签名称") {
-        DInput("标签名称", name, { name = it.take(Label.LABEL_NAME_MAX_LENGTH) },
-            Modifier.width(inputWidth), "输入标签名称")
+    DetailTitle(if (original == null) stringResource(Res.string.labels_add_label) else desktopText("标签详情"), if (original == null) "" else if (original.isArchived) desktopText("已归档") else desktopText("使用中"))
+    DetailField(desktopText("标签名称")) {
+        DInput(desktopText("标签名称"), name, { name = it.take(Label.LABEL_NAME_MAX_LENGTH) },
+            Modifier.width(inputWidth), desktopText("输入标签名称"))
     }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 18.dp)) {
-        DText("标签颜色")
+        DText(desktopText("标签颜色"))
         Spacer(Modifier.height(14.dp))
         Column(
             Modifier.align(if (narrow) Alignment.Start else Alignment.End)
@@ -521,7 +522,7 @@ private fun LabelForm(
                         val marked = index == colorIndex
                         Box(
                             Modifier.size(25.dp)
-                                .semantics { contentDescription = "色板 ${index + 1}" }
+                                .semantics { contentDescription = desktopText("色板 {0}", index + 1) }
                                 .clip(CircleShape)
                                 .border(1.dp, if (marked) desktopPalette.ink else Color.Transparent, CircleShape)
                                 .clickable(role = Role.RadioButton) { colorIndex = index }
@@ -540,8 +541,8 @@ private fun LabelForm(
     DetailField(stringResource(Res.string.settings_timer_durations_title)) {
         DChoice(stringResource(Res.string.settings_timer_durations_title), binding, choices, { binding = it }, Modifier.width(inputWidth))
     }
-    DetailField("专注时长") { DText(profileSummary(profile), color = desktopPalette.sub, align = TextAlign.End) }
-    if (original != null) DetailField("累计专注") { DText("${totals.formatted()} · ${totals.count} 轮") }
+    DetailField(desktopText("专注时长")) { DText(profileSummary(profile), color = desktopPalette.sub, align = TextAlign.End) }
+    if (original != null) DetailField(desktopText("累计专注")) { DText(desktopText("{0} · {1} 轮", totals.formatted(), totals.count)) }
     if (error.isNotEmpty()) DText(error, 12, desktopPalette.error, Modifier.padding(top = 9.dp))
     ManageActions(busy, cancel, {
         val next = (original ?: Label(name.trim())).copy(
@@ -551,8 +552,8 @@ private fun LabelForm(
         save(next)
     }) {
         if (original != null) {
-            DButton(if (original.isArchived) "恢复标签" else "归档标签", archive, style = ButtonStyle.Subtle, enabled = !busy, color = desktopPalette.sub, size = 12)
-            DButton("删除", delete, style = ButtonStyle.Subtle, enabled = !busy, color = desktopPalette.error, size = 12)
+            DButton(if (original.isArchived) desktopText("恢复标签") else desktopText("归档标签"), archive, style = ButtonStyle.Subtle, enabled = !busy, color = desktopPalette.sub, size = 12)
+            DButton(desktopText("删除"), delete, style = ButtonStyle.Subtle, enabled = !busy, color = desktopPalette.error, size = 12)
         }
     }
 }
@@ -578,7 +579,7 @@ private fun ProfileForm(
 ) {
     val palette = LocalDesktopPalette.current
     val initial = original ?: TimerProfile.default()
-    var name by remember { mutableStateOf(original?.name ?: if (original == null) "" else INLINE_DEFAULT_NAME) }
+    var name by remember { mutableStateOf(if (original == null) "" else original.name ?: desktopText(INLINE_DEFAULT_NAME)) }
     var countdown by remember { mutableStateOf(initial.isCountdown) }
     var breakOn by remember { mutableStateOf(initial.isBreakEnabled) }
     var longOn by remember { mutableStateOf(initial.isLongBreakEnabled) }
@@ -587,25 +588,25 @@ private fun ProfileForm(
     var longRest by remember { mutableStateOf(initial.longBreakDuration.toString()) }
     var rounds by remember { mutableStateOf(initial.sessionsBeforeLongBreak.toString()) }
     var ratio by remember { mutableStateOf(initial.workBreakRatio.toString()) }
-    DetailTitle(if (original == null) "新建方案" else "方案详情", if (default) "默认方案" else "", compact = true)
-    DetailField("方案名称", compact = true) {
-        DInput("方案名称", name, { name = it.take(32) }, Modifier.width(inputWidth), "输入方案名称", 30.dp)
+    DetailTitle(if (original == null) desktopText("新建方案") else desktopText("方案详情"), if (default) desktopText("默认方案") else "", compact = true)
+    DetailField(desktopText("方案名称"), compact = true) {
+        DInput(desktopText("方案名称"), name, { name = it.take(32) }, Modifier.width(inputWidth), desktopText("输入方案名称"), 30.dp)
     }
-    DetailField("计时方式", compact = true) {
-        DSegments(listOf("倒计时", "正计时"), if (countdown) 0 else 1, { countdown = it == 0 })
+    DetailField(desktopText("计时方式"), compact = true) {
+        DSegments(listOf(desktopText("倒计时"), desktopText("正计时")), if (countdown) 0 else 1, { countdown = it == 0 })
     }
-    if (countdown) NumberField("专注时长", work, { work = it }, "分钟")
-    val breakLabel = if (countdown) "启用休息" else "启用休息预算"
+    if (countdown) NumberField(desktopText("专注时长"), work, { work = it }, desktopText("分钟"))
+    val breakLabel = if (countdown) desktopText("启用休息") else desktopText("启用休息预算")
     DetailField(breakLabel, compact = true) { DSwitch(breakLabel, breakOn, { breakOn = it }) }
     if (countdown && breakOn) {
-        NumberField("短休息时长", rest, { rest = it }, "分钟")
-        DetailField("启用长休息", compact = true) { DSwitch("启用长休息", longOn, { longOn = it }) }
+        NumberField(desktopText("短休息时长"), rest, { rest = it }, desktopText("分钟"))
+        DetailField(desktopText("启用长休息"), compact = true) { DSwitch(desktopText("启用长休息"), longOn, { longOn = it }) }
         if (longOn) {
-            NumberField("长休息时长", longRest, { longRest = it }, "分钟")
-            NumberField("每几轮进入长休息", rounds, { rounds = it }, "轮")
+            NumberField(desktopText("长休息时长"), longRest, { longRest = it }, desktopText("分钟"))
+            NumberField(desktopText("每几轮进入长休息"), rounds, { rounds = it }, desktopText("轮"))
         }
     }
-    if (!countdown && breakOn) NumberField("专注与休息比例", ratio, { ratio = it }, ": 1")
+    if (!countdown && breakOn) NumberField(desktopText("专注与休息比例"), ratio, { ratio = it }, ": 1")
     if (error.isNotEmpty()) DText(error, 12, palette.error, Modifier.padding(top = 9.dp))
     ManageActions(busy, cancel, {
         fun String.duration(maximum: Int) = toIntOrNull()?.takeIf { it in 1..maximum }
@@ -622,8 +623,8 @@ private fun ProfileForm(
         }
     }, compact = true) {
         if (original != null && !default) {
-            DButton("设为默认", makeDefault, style = ButtonStyle.Subtle, enabled = !busy, color = palette.primary, size = 12)
-            DButton("删除", delete, style = ButtonStyle.Subtle, enabled = !busy, color = palette.error, size = 12)
+            DButton(desktopText("设为默认"), makeDefault, style = ButtonStyle.Subtle, enabled = !busy, color = palette.primary, size = 12)
+            DButton(desktopText("删除"), delete, style = ButtonStyle.Subtle, enabled = !busy, color = palette.error, size = 12)
         }
     }
 }
@@ -653,7 +654,7 @@ private fun ManageActions(
     ) {
         start()
         Spacer(Modifier.weight(1f))
-        DButton("取消", cancel, enabled = !busy)
-        DButton("保存", save, style = ButtonStyle.Primary, enabled = !busy)
+        DButton(desktopText("取消"), cancel, enabled = !busy)
+        DButton(desktopText("保存"), save, style = ButtonStyle.Primary, enabled = !busy)
     }
 }

@@ -123,6 +123,7 @@ class TimerViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> tickingFlow(
         tickWhile: (TimerState) -> Boolean,
+        tickOrigin: (DomainTimerData) -> Long = { 0L },
         selector: (DomainTimerData) -> T,
     ) = timerManager.timerData
         .flatMapLatest { data ->
@@ -131,7 +132,8 @@ class TimerViewModel(
                     while (true) {
                         emit(selector(data))
                         // Delay to the next second boundary so the display doesn't skip a second.
-                        delay((1000 - timeProvider.elapsedRealtime() % 1000).milliseconds)
+                        val elapsed = (timeProvider.elapsedRealtime() - tickOrigin(data)).coerceAtLeast(0)
+                        delay((1000 - elapsed % 1000).milliseconds)
                     }
                 }
             } else {
@@ -150,6 +152,11 @@ class TimerViewModel(
     val displayTime =
         tickingFlow(tickWhile = { it == TimerState.RUNNING }) {
             max(it.getBaseTime(timeProvider), 0)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    val pauseDuration =
+        tickingFlow(tickWhile = { it == TimerState.PAUSED }, tickOrigin = { it.runtime.lastPauseTime }) {
+            it.runtime.currentPauseMillis(timeProvider.elapsedRealtime())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     // Time elapsed since the session finished, ticking only while FINISHED (drives the finished

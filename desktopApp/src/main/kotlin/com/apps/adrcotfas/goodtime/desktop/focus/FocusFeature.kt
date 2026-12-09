@@ -66,6 +66,9 @@ import com.apps.adrcotfas.goodtime.bl.DomainTimerData
 import com.apps.adrcotfas.goodtime.bl.EventListener
 import com.apps.adrcotfas.goodtime.bl.FinishActionType
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
+import com.apps.adrcotfas.goodtime.bl.TimerRuntimeState
+import com.apps.adrcotfas.goodtime.main.PauseDurationText
+import com.apps.adrcotfas.goodtime.main.currentPauseMillis
 import com.apps.adrcotfas.goodtime.bl.TimerManager
 import com.apps.adrcotfas.goodtime.bl.TimerState
 import com.apps.adrcotfas.goodtime.bl.TimerType
@@ -78,6 +81,7 @@ import com.apps.adrcotfas.goodtime.data.model.isDefault
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowPreferences
 import com.apps.adrcotfas.goodtime.data.settings.DesktopWindowBounds
 import com.apps.adrcotfas.goodtime.data.settings.TimerStyleData
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopAppScope
 import com.apps.adrcotfas.goodtime.desktop.DesktopLabelPicker
 import com.apps.adrcotfas.goodtime.desktop.LabelPickerOption
@@ -116,6 +120,7 @@ internal fun ApplicationScope.FocusApplication(scope: DesktopAppScope) {
         timer.awaitReady()
         val clock = scope.services.timeProvider
         timer.timerData.map { it.runtime }.distinctUntilChanged().collectLatest { runtime ->
+            windows.onTimerRuntimeChanged(runtime)
             if (runtime.state != TimerState.FINISHED) scope.finishedIdleSelection = null
             while (runtime.state.isRunning && !timer.catchUpIfExpired()) delay(250)
             if (runtime.state == TimerState.FINISHED) {
@@ -178,7 +183,7 @@ internal fun FocusFeature(scope: DesktopWindowScope, immersive: Boolean = false)
             onToggleFinished = { scope.app.finishedCardAction?.invoke(true) },
         )
         if (LocalFocusLabelVisible.current) {
-            val labelMenuHeight = (maxHeight - digitHeight) / 2 - 12.dp - 24.dp - 7.dp
+            val labelMenuHeight = timerCenter - timerHalfInk - 12.dp - 24.dp - 7.dp
             Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
                 TimerLabel(
                     scope.app, data, MaterialTheme.getLabelColor(data.label.label.colorIndex), 15, 24, 7.dp, 8.dp,
@@ -243,7 +248,7 @@ internal fun FocusTimerFace(
                 streak = data.longBreakData.streak,
                 sessionsBeforeLongBreak = data.inUseSessionsBeforeLongBreak(),
                 breakBudget = data.getBreakBudget(clock.elapsedRealtime()).inWholeMinutes,
-                showStatus = style.showStatus,
+                showStatus = style.showStatus && state != TimerState.PAUSED,
                 showStreak = style.showStreak,
                 showBreakBudget = style.showBreakBudget && data.label.profile.isBreakEnabled && !type.isBreak,
             )
@@ -262,12 +267,27 @@ internal fun FocusTimerFace(
                 timerStyle = style,
                 isPaused = state == TimerState.PAUSED,
                 fontSize = fontSize.sp,
+                steadyPause = true,
             )
         }
         Box(Modifier.height(sideSlotHeight), contentAlignment = Alignment.Center) {
+            val paused = state == TimerState.PAUSED
+            val compact = sideSlotHeight <= 26.dp
+            if (paused && restored) {
+                val pauseMillis = desktopPauseMillis(data.runtime, clock, displaysContent)
+                PauseDurationText(
+                    { pauseMillis.value },
+                    Modifier.align(Alignment.TopCenter),
+                    compact = compact,
+                    fontSize = if (compact) 12.sp else 15.sp,
+                )
+            }
             if (allowHoverActions && hovering && restored && active) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TimerAuxiliaryButton("重置计时", FocusSymbol.Reset, actionSize) {
+                val actionsModifier = if (paused) {
+                    Modifier.align(Alignment.BottomCenter).offset(y = if (compact) 12.dp else 5.dp)
+                } else Modifier
+                Row(actionsModifier, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TimerAuxiliaryButton(desktopText("重置计时"), FocusSymbol.Reset, actionSize) {
                         timer.reset(FinishActionType.MANUAL_DO_NOTHING)
                     }
                     // The break budget can become sufficient while the pointer stays still.
@@ -278,7 +298,7 @@ internal fun FocusTimerFace(
                         }
                     }
                     if (data.canAddMinute()) {
-                        TimerAuxiliaryButton("+1 分钟", FocusSymbol.AddMinute, actionSize, timer::addOneMinute)
+                        TimerAuxiliaryButton(desktopText("+1 分钟"), FocusSymbol.AddMinute, actionSize, timer::addOneMinute)
                     }
                     TimerAuxiliaryButton(stringResource(Res.string.main_stop), FocusSymbol.Close, actionSize) {
                         timer.reset()
@@ -288,6 +308,16 @@ internal fun FocusTimerFace(
         }
     }
 }
+
+@Composable
+internal fun desktopPauseMillis(runtime: TimerRuntimeState, clock: TimeProvider, displaysContent: Boolean): State<Long> =
+    produceState(runtime.currentPauseMillis(clock.elapsedRealtime()), runtime.lastPauseTime, displaysContent) {
+        do {
+            value = runtime.currentPauseMillis(clock.elapsedRealtime())
+            if (!displaysContent) break
+            delay(1000L - value % 1000L)
+        } while (true)
+    }
 
 @Composable
 private fun TimerAuxiliaryButton(label: String, symbol: FocusSymbol, size: Dp, action: () -> Unit) {
@@ -314,9 +344,9 @@ internal fun toggleFocusTimer(timer: TimerManager, clock: TimeProvider) {
 }
 
 internal fun focusToggleLabel(state: TimerState, isBreak: Boolean): String = when (state) {
-    TimerState.RESET -> if (isBreak) "开始休息" else "开始专注"
-    TimerState.RUNNING -> "暂停"
-    TimerState.PAUSED, TimerState.FINISHED -> "继续"
+    TimerState.RESET -> if (isBreak) desktopText("开始休息") else desktopText("开始专注")
+    TimerState.RUNNING -> desktopText("暂停")
+    TimerState.PAUSED, TimerState.FINISHED -> desktopText("继续")
 }
 
 @Composable
@@ -340,8 +370,8 @@ internal fun TimerLabel(
     val mode = focusWindows(app).mode
     val floating = mode == FocusWindowMode.Standard || mode == FocusWindowMode.Mini
     val label = if (floating) focusLabelName(data.getLabelName()) else when (type) {
-        TimerType.BREAK -> "短休息"
-        TimerType.LONG_BREAK -> "长休息"
+        TimerType.BREAK -> desktopText("短休息")
+        TimerType.LONG_BREAK -> desktopText("长休息")
         TimerType.FOCUS -> focusLabelName(data.getLabelName())
     }
     val palette = LocalDesktopPalette.current
@@ -390,7 +420,7 @@ internal fun TimerLabel(
     val anchor: @Composable (() -> Unit) -> Unit = { open ->
         caption(
             Modifier.then(if (floating) Modifier.hoverable(hover) else Modifier)
-                .clickable(role = Role.Button, onClickLabel = "切换标签", onClick = open),
+                .clickable(role = Role.Button, onClickLabel = desktopText("切换标签"), onClick = open),
         )
     }
     if (floating) {
@@ -402,7 +432,7 @@ internal fun TimerLabel(
             trigger = anchor,
         )
     } else {
-        CompactLabelMenu(options, data.getLabelName(), select, create, anchor)
+        CompactLabelMenu(options, data.getLabelName(), select, create, { app.focusLabelPickerOpen = it }, anchor)
     }
 }
 
@@ -468,4 +498,4 @@ private fun timerDisplayMillis(data: DomainTimerData, clock: TimeProvider, displ
 private fun displayMillis(data: DomainTimerData, clock: TimeProvider): Long =
     if (data.runtime.state == TimerState.FINISHED) 0 else data.getBaseTime(clock).coerceAtLeast(0)
 
-internal fun focusLabelName(name: String): String = if (name == Label.DEFAULT_LABEL_NAME) "无标签" else name
+internal fun focusLabelName(name: String): String = if (name == Label.DEFAULT_LABEL_NAME) desktopText("无标签") else name

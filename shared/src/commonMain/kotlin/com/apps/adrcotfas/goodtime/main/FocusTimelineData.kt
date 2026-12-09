@@ -64,6 +64,7 @@ internal data class FocusTimelineSegment(
     val partStart: Long,
     val hasPauseGaps: Boolean,
     val hasUnknownPauses: Boolean,
+    val gradient: FocusTimelineGradient? = null,
 ) {
     val selectionKey get() = sessionId to partStart
 }
@@ -76,6 +77,7 @@ internal fun buildFocusTimeline(
     val colors = labels.associate { it.name to it.colorIndex }
     val totalMillisByLabel = mutableMapOf<String, Long>()
     val gaps = mutableListOf<FocusTimelinePause>()
+    val gradients = focusTimelineGradients(sessions, day.start, day.end)
     val segments = buildList {
         for (session in sessions) {
             if (!session.isWork || session.duration <= 0) continue
@@ -109,12 +111,13 @@ internal fun buildFocusTimeline(
                         partStart = partStart,
                         hasPauseGaps = pauses.isNotEmpty(),
                         hasUnknownPauses = hasUnknownPauses,
+                        gradient = gradients[session.id]?.get(visibleStart),
                     ),
                 )
             }
 
             var cursor = start
-            for (pause in pauses) {
+            for (pause in pauses.sortedBy { it.start }) {
                 val pauseStart = (start + pause.start.coerceIn(0, end - start)).coerceAtLeast(cursor)
                 val pauseEnd = start + pause.end.coerceIn(0, end - start)
                 if (pauseEnd <= pauseStart) continue

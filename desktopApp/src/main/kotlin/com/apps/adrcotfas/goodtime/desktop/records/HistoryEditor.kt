@@ -76,6 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.Session
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.LocalDesktopPalette
 import com.apps.adrcotfas.goodtime.records.RecordEntry
 import com.apps.adrcotfas.goodtime.records.RecordsCalendar
@@ -140,13 +141,13 @@ internal fun HistoryEditor(
             editedRecord(original, calendar, day.atTime(from), day.plusDays(dayDifference).atTime(until), minutes, label, notes)
         } else null
         if (value == null) {
-            error = "结束时间须晚于开始时间，暂停须短于本轮时长。"
+            error = desktopText("结束时间须晚于开始时间，暂停须短于本轮时长。")
         } else {
             busy = true
             scope.launch {
                 if (save(value)) onClose()
                 else {
-                    error = "保存失败，请重试。"
+                    error = desktopText("保存失败，请重试。")
                     busy = false
                 }
             }
@@ -154,41 +155,41 @@ internal fun HistoryEditor(
     }
 
     RecordsDialog(bottomSpace, onClose = { if (!busy) onClose() }) {
-        DialogTitle(if (original == null) stringResource(Res.string.stats_add_session) else "编辑记录")
+        DialogTitle(if (original == null) stringResource(Res.string.stats_add_session) else desktopText("编辑记录"))
         Spacer(Modifier.height(20.dp))
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            EditorField("日期") {
+            EditorField(desktopText("日期")) {
                 EditorInputWithPicker(
-                    date, { date = it }, "日期", RecordsIcon.Calendar, 38.dp,
+                    date, { date = it }, desktopText("日期"), RecordsIcon.Calendar, 38.dp,
                     Modifier.focusRequester(focus), selectPrefix = 4, onSubmit = ::submit,
                 ) {
                     picker = RecordPicker.Date
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EditorField("开始时间", Modifier.weight(1f)) {
-                    EditorInputWithPicker(begin, { begin = it }, "开始时间", RecordsIcon.Clock, 38.6.dp, onSubmit = ::submit) { picker = RecordPicker.Start }
+                EditorField(desktopText("开始时间"), Modifier.weight(1f)) {
+                    EditorInputWithPicker(begin, { begin = it }, desktopText("开始时间"), RecordsIcon.Clock, 38.6.dp, onSubmit = ::submit) { picker = RecordPicker.Start }
                 }
-                EditorField("结束时间", Modifier.weight(1f)) {
-                    EditorInputWithPicker(finish, { finish = it }, "结束时间", RecordsIcon.Clock, 38.6.dp, onSubmit = ::submit) { picker = RecordPicker.End }
+                EditorField(desktopText("结束时间"), Modifier.weight(1f)) {
+                    EditorInputWithPicker(finish, { finish = it }, desktopText("结束时间"), RecordsIcon.Clock, 38.6.dp, onSubmit = ::submit) { picker = RecordPicker.End }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EditorField("标签", Modifier.weight(1f)) {
+                EditorField(desktopText("标签"), Modifier.weight(1f)) {
                     if (isWork) {
                         RecordSelect(
-                            "标签", label, (activeNames + firstLabel).distinct(), ::labelText,
+                            desktopText("标签"), label, (activeNames + firstLabel).distinct(), ::labelText,
                             Modifier.fillMaxWidth(), fill = palette.background, height = 38.dp, outlineFocus = true, onChange = { label = it },
                         )
                     } else {
-                        RecordInput("休息", {}, "标签", Modifier.fillMaxWidth().height(38.dp), palette.background, readOnly = true, outlineFocus = true)
+                        RecordInput(desktopText("休息"), {}, desktopText("标签"), Modifier.fillMaxWidth().height(38.dp), palette.background, readOnly = true, outlineFocus = true)
                     }
                 }
-                EditorField("暂停（分钟）", Modifier.weight(1f)) {
+                EditorField(desktopText("暂停（分钟）"), Modifier.weight(1f)) {
                     PauseInput(pause, { pause = it }, ::submit)
                 }
             }
-            EditorField("备注") {
+            EditorField(desktopText("备注")) {
                 NotesInput(notes) { if (it.length <= 300 || it.length < notes.length) notes = it }
             }
             if (error == null) {
@@ -196,7 +197,7 @@ internal fun HistoryEditor(
             } else {
                 RecordText(checkNotNull(error), color = palette.error, lineHeight = 17)
             }
-            DialogActions("保存", busy, onCancel = onClose, onConfirm = ::submit)
+            DialogActions(desktopText("保存"), busy, onCancel = onClose, onConfirm = ::submit)
         }
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
@@ -214,7 +215,7 @@ internal fun HistoryEditor(
             val editingStart = picker == RecordPicker.Start
             val time = parseTime(if (editingStart) begin else finish) ?: LocalTime.NOON
             TimePicker(
-                title = if (editingStart) "开始时间" else "结束时间",
+                title = if (editingStart) desktopText("开始时间") else desktopText("结束时间"),
                 onConfirm = {
                     val picked = LocalTime.of(it.hour, it.minute).format(recordTime)
                     if (editingStart) begin = picked else finish = picked
@@ -259,7 +260,7 @@ private fun EditorInputWithPicker(
         text, onChange, label, modifier.fillMaxWidth().height(height), palette.background,
         outlineFocus = true, selectPrefix = selectPrefix, onSubmit = onSubmit,
         trailingButton = {
-            RecordButton("选择$label", Modifier.size(16.dp, 24.dp), tooltip = true, onClick = onPick) {
+            RecordButton(desktopText("选择{0}", label), Modifier.size(16.dp, 24.dp), tooltip = true, onClick = onPick) {
                 RecordIcon(icon, palette.ink, 14.dp)
             }
         },
@@ -273,7 +274,7 @@ private fun PauseInput(value: String, onChange: (String) -> Unit, onSubmit: () -
         onChange(((value.toIntOrNull() ?: 0).coerceIn(0, 1439) + delta).coerceIn(0, 1439).toString())
     }
     RecordInput(
-        value, { if (it.all { char -> char in '0'..'9' }) onChange(it) }, "暂停（分钟）",
+        value, { if (it.all { char -> char in '0'..'9' }) onChange(it) }, desktopText("暂停（分钟）"),
         Modifier.fillMaxWidth().padding(top = 1.dp).height(37.dp).onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
@@ -288,10 +289,10 @@ private fun PauseInput(value: String, onChange: (String) -> Unit, onSubmit: () -
         trailingOnHover = true,
         trailingButton = {
             Column {
-                RecordButton("增加暂停分钟", Modifier.size(15.dp, 10.dp), radius = 2.dp, tooltip = true, onClick = { step(1) }) {
+                RecordButton(desktopText("增加暂停分钟"), Modifier.size(15.dp, 10.dp), radius = 2.dp, tooltip = true, onClick = { step(1) }) {
                     RecordIcon(RecordsIcon.Up, palette.ink, 8.dp)
                 }
-                RecordButton("减少暂停分钟", Modifier.size(15.dp, 10.dp), radius = 2.dp, tooltip = true, onClick = { step(-1) }) {
+                RecordButton(desktopText("减少暂停分钟"), Modifier.size(15.dp, 10.dp), radius = 2.dp, tooltip = true, onClick = { step(-1) }) {
                     RecordIcon(RecordsIcon.Down, palette.ink, 8.dp)
                 }
             }
@@ -307,7 +308,7 @@ private fun NotesInput(text: String, onChange: (String) -> Unit) {
         val maxHeight = maxHeight.coerceAtLeast(55.dp)
         Box(Modifier.fillMaxWidth().height(height.coerceAtMost(maxHeight))) {
             RecordInput(
-                text, onChange, "备注", Modifier.matchParentSize(),
+                text, onChange, desktopText("备注"), Modifier.matchParentSize(),
                 palette.background, singleLine = false, outlineFocus = true,
             )
             Canvas(
@@ -368,8 +369,8 @@ internal fun RecordsDialog(bottomSpace: Dp, onClose: () -> Unit, content: @Compo
 internal fun DialogActions(confirm: String, busy: Boolean, onCancel: () -> Unit, onConfirm: () -> Unit) {
     val palette = LocalDesktopPalette.current
     Row(Modifier.fillMaxWidth().padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-        RecordButton("取消", Modifier.size(60.dp, 37.dp), enabled = !busy, border = palette.border, onClick = onCancel) {
-            RecordText("取消", 13)
+        RecordButton(desktopText("取消"), Modifier.size(60.dp, 37.dp), enabled = !busy, border = palette.border, onClick = onCancel) {
+            RecordText(desktopText("取消"), 13)
         }
         RecordButton(
             confirm, Modifier.size(60.dp, 37.dp), enabled = !busy,

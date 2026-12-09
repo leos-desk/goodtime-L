@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apps.adrcotfas.goodtime.data.model.Label
 import com.apps.adrcotfas.goodtime.data.model.isDefault
+import com.apps.adrcotfas.goodtime.desktop.desktopText
 import com.apps.adrcotfas.goodtime.desktop.DesktopLabelPicker
 import com.apps.adrcotfas.goodtime.desktop.DesktopTooltip
 import com.apps.adrcotfas.goodtime.desktop.LabelPickerOption
@@ -95,13 +96,13 @@ import kotlin.math.roundToLong
 
 internal val RecordsPeriod.text
     get() = when (this) {
-        RecordsPeriod.Today -> "今天"
-        RecordsPeriod.Week -> "本周"
-        RecordsPeriod.Month -> "本月"
-        RecordsPeriod.All -> "全部"
+        RecordsPeriod.Today -> desktopText("今天")
+        RecordsPeriod.Week -> desktopText("本周")
+        RecordsPeriod.Month -> desktopText("本月")
+        RecordsPeriod.All -> desktopText("全部")
     }
 
-internal fun labelText(name: String) = if (name == Label.DEFAULT_LABEL_NAME) "无标签" else name
+internal fun labelText(name: String) = if (name == Label.DEFAULT_LABEL_NAME) desktopText("无标签") else name
 internal fun minutesText(minutes: Long) = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
 internal fun hoursText(hours: Double): String {
     val rounded = (hours * 10).roundToLong()
@@ -219,7 +220,7 @@ internal fun RecordLabelSelect(
     modifier: Modifier = Modifier,
     onChange: (String?) -> Unit,
 ) {
-    val allLabels = "全部标签"
+    val allLabels = desktopText("全部标签")
     val options = listOf(LabelPickerOption(null, allLabels, null)) + names.map { name ->
         val colorIndex = labels[name]?.colorIndex ?: Label.DEFAULT_LABEL_COLOR_INDEX
         LabelPickerOption(name, labelText(name), MaterialTheme.getLabelColor(colorIndex))

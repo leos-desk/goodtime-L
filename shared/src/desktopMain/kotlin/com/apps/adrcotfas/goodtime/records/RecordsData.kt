@@ -29,10 +29,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToLong
 import kotlinx.datetime.toKotlinLocalDate
@@ -191,12 +194,24 @@ private fun allTimeTrend(range: List<RecordEntry>, work: List<RecordEntry>, toda
     return List(ceil(count.toDouble() / step).toInt()) { index ->
         val from = first.plusMonths(index * step)
         val to = minOf(last, from.plusMonths(step - 1))
-        val caption = if (from == to) "${from.monthValue}月" else "${from.monthValue}月–${to.monthValue}月"
+        val caption = if (from == to) monthCaption(from.monthValue) else "${monthCaption(from.monthValue)}–${monthCaption(to.monthValue)}"
         RecordsTrend(caption, buckets.getOrDefault(index.toLong(), 0).toDouble(), to == last)
     }
 }
 
-fun weekdayCaption(day: DayOfWeek): String = "一二三四五六日"[day.ordinal].toString()
+fun weekdayCaption(day: DayOfWeek, narrow: Boolean = false): String {
+    val locale = Locale.getDefault()
+    return if (locale.language == "zh") {
+        "一二三四五六日"[day.ordinal].toString()
+    } else {
+        day.getDisplayName(if (narrow) TextStyle.NARROW else TextStyle.SHORT, locale)
+    }
+}
+
+fun monthCaption(month: Int): String {
+    val locale = Locale.getDefault()
+    return if (locale.language == "zh") "${month}月" else Month.of(month).getDisplayName(TextStyle.SHORT, locale)
+}
 
 /** Saves label/notes without rounding timestamps or discarding captured pause offsets. */
 fun editedRecord(
