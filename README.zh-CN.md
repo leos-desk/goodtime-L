@@ -29,7 +29,14 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a> · <a href="README.md">English</a></sub></p>
+<p align="center"><sub><a href="#近期更新">近期更新</a> · <a href="#专注本身">功能特性</a> · <a href="#下载与安装">下载安装</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">发行说明</a> · <a href="docs/readme/SHA256SUMS.txt">校验值</a> · <a href="README.md">English</a></sub></p>
+
+## 近期更新
+
+- **[3.3.29](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29)** · Android 与 Windows 显示本次暂停时长。同标签的相邻专注轮次在间隔不超过 30 分钟时，时间线沿用由浅到深的渐变。Windows 在 Mini 或超 Mini 中计时结束后恢复标准窗口。
+- **[3.3.26](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.26)** · Windows 新增窗口置顶开关，可设置开始计时时自动切换到 Mini 或超 Mini。
+- **[3.3.25](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.25)** · Windows 支持免重启切换语言，超 Mini 的计时数字跟随当前标签颜色。
+- **[3.3.23](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.23)** · Windows 导入后可浏览全部未归档标签，侧边栏收起后仍可查看搜索结果。
 
 ## 专注本身
 

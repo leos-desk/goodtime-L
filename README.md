@@ -29,7 +29,14 @@
 <p align="center"><sub><a href="docs/readme/hero-windows-shared-dark.webp">Windows</a> · <a href="docs/readme/hero-android-shared-dark.png">Android</a></sub></p>
 
 
-<p align="center"><sub><a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a> · <a href="README.zh-CN.md">简体中文</a></sub></p>
+<p align="center"><sub><a href="#recent-updates">Updates</a> · <a href="#focus-on-what-matters">Features</a> · <a href="#download--installation">Installation</a> · <a href="https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29">Release notes</a> · <a href="docs/readme/SHA256SUMS.txt">Checksums</a> · <a href="README.zh-CN.md">简体中文</a></sub></p>
+
+## Recent updates
+
+- **[3.3.29](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.29)** · Android and Windows show elapsed pause time. The timeline continues its light-to-dark gradient across sessions with the same label when the gap is 30 minutes or less. On Windows, Mini and Ultra Mini return to the standard window when the timer ends.
+- **[3.3.26](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.26)** · Windows adds an always-on-top toggle and an option to switch to Mini or Ultra Mini when the timer starts.
+- **[3.3.25](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.25)** · Windows can switch languages without restarting. Ultra Mini timer digits follow the active label color.
+- **[3.3.23](https://github.com/leos-desk/goodtime-L/releases/tag/v3.3.23)** · Windows shows all active labels after import and keeps search results visible when the sidebar closes.
 
 ## Focus on what matters
 
